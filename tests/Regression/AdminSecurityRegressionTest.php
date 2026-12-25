@@ -2,8 +2,12 @@
 
 namespace Tests\Regression;
 
+use App\Enums\UserStatus;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\Document;
+use App\Models\Domain;
+use App\Models\License;
+use App\Models\Publisher;
 use App\Models\User;
 use App\Notifications\DocumentSubmittedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,10 +21,15 @@ class AdminSecurityRegressionTest extends TestCase
     {
         $document = Document::factory()->pending()->create();
         $admin = User::factory()->admin()->create();
+        $client = User::factory()->create();
+        $domain = Domain::factory()->create();
+        $publisher = Publisher::factory()->create();
+        $license = License::factory()->create();
         $admin->notify(new DocumentSubmittedNotification($document));
         $notification = $admin->notifications()->firstOrFail();
 
         $endpoints = [
+            ['GET', route('admin.dashboard')],
             ['GET', route('admin.documents.index')],
             ['GET', route('admin.documents.show', $document)],
             ['GET', route('admin.documents.edit', $document)],
@@ -29,6 +38,40 @@ class AdminSecurityRegressionTest extends TestCase
             ['POST', route('admin.documents.approve', $document)],
             ['POST', route('admin.documents.reject', $document)],
             ['POST', route('admin.documents.request-changes', $document)],
+            ['GET', route('admin.clients.index')],
+            ['POST', route('admin.clients.suspend', $client)],
+            ['POST', route('admin.clients.reactivate', $client)],
+            ['POST', route('admin.clients.archive', $client)],
+            ['DELETE', route('admin.clients.destroy', $client)],
+            ['GET', route('admin.admins.index')],
+            ['GET', route('admin.admins.create')],
+            ['POST', route('admin.admins.store')],
+            ['GET', route('admin.admins.edit', $admin)],
+            ['PUT', route('admin.admins.update', $admin)],
+            ['POST', route('admin.admins.suspend', $admin)],
+            ['POST', route('admin.admins.reactivate', $admin)],
+            ['DELETE', route('admin.admins.destroy', $admin)],
+            ['GET', route('admin.account.show')],
+            ['PUT', route('admin.account.update')],
+            ['PUT', route('admin.account.password')],
+            ['GET', route('admin.domains.index')],
+            ['GET', route('admin.domains.create')],
+            ['POST', route('admin.domains.store')],
+            ['GET', route('admin.domains.edit', $domain)],
+            ['PUT', route('admin.domains.update', $domain)],
+            ['DELETE', route('admin.domains.destroy', $domain)],
+            ['GET', route('admin.publishers.index')],
+            ['GET', route('admin.publishers.create')],
+            ['POST', route('admin.publishers.store')],
+            ['GET', route('admin.publishers.edit', $publisher)],
+            ['PUT', route('admin.publishers.update', $publisher)],
+            ['DELETE', route('admin.publishers.destroy', $publisher)],
+            ['GET', route('admin.licenses.index')],
+            ['GET', route('admin.licenses.create')],
+            ['POST', route('admin.licenses.store')],
+            ['GET', route('admin.licenses.edit', $license)],
+            ['PUT', route('admin.licenses.update', $license)],
+            ['DELETE', route('admin.licenses.destroy', $license)],
             ['GET', route('admin.notifications.index')],
             ['POST', route('admin.notifications.read', $notification->id)],
             ['POST', route('admin.notifications.read-all')],
@@ -40,15 +83,20 @@ class AdminSecurityRegressionTest extends TestCase
         }
     }
 
-    public function test_authenticated_client_receives_403_on_every_admin_document_and_notification_route(): void
+    public function test_authenticated_client_receives_403_on_every_admin_route(): void
     {
         $client = User::factory()->create();
+        $otherClient = User::factory()->create();
         $document = Document::factory()->pending()->for($client)->create();
         $admin = User::factory()->admin()->create();
+        $domain = Domain::factory()->create();
+        $publisher = Publisher::factory()->create();
+        $license = License::factory()->create();
         $admin->notify(new DocumentSubmittedNotification($document));
         $notification = $admin->notifications()->firstOrFail();
 
         $endpoints = [
+            ['GET', route('admin.dashboard'), []],
             ['GET', route('admin.documents.index'), []],
             ['GET', route('admin.documents.show', $document), []],
             ['GET', route('admin.documents.edit', $document), []],
@@ -57,6 +105,40 @@ class AdminSecurityRegressionTest extends TestCase
             ['POST', route('admin.documents.approve', $document), []],
             ['POST', route('admin.documents.reject', $document), ['moderation_note' => 'Motif']],
             ['POST', route('admin.documents.request-changes', $document), ['moderation_note' => 'Motif']],
+            ['GET', route('admin.clients.index'), []],
+            ['POST', route('admin.clients.suspend', $otherClient), ['reason' => 'Test']],
+            ['POST', route('admin.clients.reactivate', $otherClient), []],
+            ['POST', route('admin.clients.archive', $otherClient), ['reason' => 'Test']],
+            ['DELETE', route('admin.clients.destroy', $otherClient), []],
+            ['GET', route('admin.admins.index'), []],
+            ['GET', route('admin.admins.create'), []],
+            ['POST', route('admin.admins.store'), ['name' => 'Hack', 'username' => 'hack_admin', 'password' => 'Secret123!', 'password_confirmation' => 'Secret123!']],
+            ['GET', route('admin.admins.edit', $admin), []],
+            ['PUT', route('admin.admins.update', $admin), ['name' => 'Hack', 'username' => $admin->username]],
+            ['POST', route('admin.admins.suspend', $admin), ['reason' => 'Hack']],
+            ['POST', route('admin.admins.reactivate', $admin), []],
+            ['DELETE', route('admin.admins.destroy', $admin), []],
+            ['GET', route('admin.account.show'), []],
+            ['PUT', route('admin.account.update'), ['name' => 'Hack', 'username' => $client->username]],
+            ['PUT', route('admin.account.password'), ['current_password' => 'password', 'password' => 'Secret123!', 'password_confirmation' => 'Secret123!']],
+            ['GET', route('admin.domains.index'), []],
+            ['GET', route('admin.domains.create'), []],
+            ['POST', route('admin.domains.store'), ['name' => 'Hack']],
+            ['GET', route('admin.domains.edit', $domain), []],
+            ['PUT', route('admin.domains.update', $domain), ['name' => 'Hack']],
+            ['DELETE', route('admin.domains.destroy', $domain), []],
+            ['GET', route('admin.publishers.index'), []],
+            ['GET', route('admin.publishers.create'), []],
+            ['POST', route('admin.publishers.store'), ['name' => 'Hack', 'type' => 'edition']],
+            ['GET', route('admin.publishers.edit', $publisher), []],
+            ['PUT', route('admin.publishers.update', $publisher), ['name' => 'Hack', 'type' => 'edition']],
+            ['DELETE', route('admin.publishers.destroy', $publisher), []],
+            ['GET', route('admin.licenses.index'), []],
+            ['GET', route('admin.licenses.create'), []],
+            ['POST', route('admin.licenses.store'), ['name' => 'Hack', 'code' => 'HACK']],
+            ['GET', route('admin.licenses.edit', $license), []],
+            ['PUT', route('admin.licenses.update', $license), ['name' => 'Hack', 'code' => 'HACK']],
+            ['DELETE', route('admin.licenses.destroy', $license), []],
             ['GET', route('admin.notifications.index'), []],
             ['POST', route('admin.notifications.read', $notification->id), []],
             ['POST', route('admin.notifications.read-all'), []],
@@ -105,5 +187,75 @@ class AdminSecurityRegressionTest extends TestCase
                 ->get(route('admin.documents.index'))
                 ->assertForbidden();
         }
+    }
+
+    public function test_forged_admin_self_delete_and_self_suspend_return_403_and_preserve_admin(): void
+    {
+        $admin = User::factory()->admin()->create();
+        User::factory()->admin()->create(); // Even with a 2nd active admin, self-actions are forbidden
+
+        $this->actingAs($admin)
+            ->delete(route('admin.admins.destroy', $admin))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('users', ['id' => $admin->id]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.admins.suspend', $admin), [
+                'reason' => 'Tentative auto-suspension',
+            ])
+            ->assertForbidden();
+
+        // Also forbidden without reason payload
+        $this->actingAs($admin)
+            ->post(route('admin.admins.suspend', $admin), [])
+            ->assertForbidden();
+
+        $admin->refresh();
+        $this->assertSame(UserStatus::Active, $admin->status);
+    }
+
+    public function test_forged_delete_or_suspend_of_last_active_admin_returns_403(): void
+    {
+        $lastActiveAdmin = User::factory()->admin()->create();
+        $transientActor = User::factory()->admin()->make(['id' => 999999]);
+
+        $this->actingAs($transientActor)
+            ->delete(route('admin.admins.destroy', $lastActiveAdmin))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('users', ['id' => $lastActiveAdmin->id]);
+
+        $this->actingAs($transientActor)
+            ->post(route('admin.admins.suspend', $lastActiveAdmin), [
+                'reason' => 'Tentative suppression dernier admin actif',
+            ])
+            ->assertForbidden();
+
+        $lastActiveAdmin->refresh();
+        $this->assertSame(UserStatus::Active, $lastActiveAdmin->status);
+    }
+
+    public function test_forged_client_routes_cannot_delete_or_modify_an_admin_account(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $otherAdmin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->delete(route('admin.clients.destroy', $otherAdmin))
+            ->assertNotFound();
+
+        $this->actingAs($admin)
+            ->post(route('admin.clients.suspend', $otherAdmin), ['reason' => 'Via route clients'])
+            ->assertNotFound();
+
+        $this->actingAs($admin)
+            ->post(route('admin.clients.archive', $otherAdmin), ['reason' => 'Via route clients'])
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('users', [
+            'id' => $otherAdmin->id,
+            'status' => UserStatus::Active->value,
+        ]);
     }
 }

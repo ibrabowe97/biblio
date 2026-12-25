@@ -28,7 +28,7 @@
             class="fixed inset-y-0 left-0 z-40 w-[272px] bg-slate-900 text-slate-200 border-r border-slate-800 flex flex-col transform transition-transform duration-200 ease-in-out"
         >
             <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
-                <a href="{{ Route::has('admin.dashboard') ? route('admin.dashboard') : route('admin.documents.index') }}" class="flex items-center gap-2.5">
+                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-indigo-500 text-white flex items-center justify-center shadow-sm">
                         <i data-lucide="shield-check" class="w-5 h-5"></i>
                     </div>
@@ -51,8 +51,8 @@
                 <p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pilotage</p>
 
                 <a
-                    href="{{ Route::has('admin.dashboard') ? route('admin.dashboard') : '#' }}"
-                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-indigo-600 text-white' : (Route::has('admin.dashboard') ? 'text-slate-300 hover:bg-slate-800 hover:text-white' : 'text-slate-500 cursor-not-allowed') }}"
+                    href="{{ route('admin.dashboard') }}"
+                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
                 >
                     <span class="flex items-center gap-3">
                         <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
@@ -78,8 +78,8 @@
                 <p class="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Utilisateurs</p>
 
                 <a
-                    href="{{ Route::has('admin.clients.index') ? route('admin.clients.index') : '#' }}"
-                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.clients.*') ? 'bg-indigo-600 text-white' : (Route::has('admin.clients.index') ? 'text-slate-300 hover:bg-slate-800 hover:text-white' : 'text-slate-500 cursor-not-allowed') }}"
+                    href="{{ route('admin.clients.index') }}"
+                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.clients.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
                 >
                     <span class="flex items-center gap-3">
                         <i data-lucide="users" class="w-4 h-4"></i>
@@ -88,8 +88,8 @@
                 </a>
 
                 <a
-                    href="{{ Route::has('admin.admins.index') ? route('admin.admins.index') : '#' }}"
-                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.admins.*') ? 'bg-indigo-600 text-white' : (Route::has('admin.admins.index') ? 'text-slate-300 hover:bg-slate-800 hover:text-white' : 'text-slate-500 cursor-not-allowed') }}"
+                    href="{{ route('admin.admins.index') }}"
+                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.admins.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
                 >
                     <span class="flex items-center gap-3">
                         <i data-lucide="shield" class="w-4 h-4"></i>
@@ -100,8 +100,8 @@
                 <p class="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Référentiels</p>
 
                 <a
-                    href="{{ Route::has('admin.domains.index') ? route('admin.domains.index') : '#' }}"
-                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.domains.*') ? 'bg-indigo-600 text-white' : (Route::has('admin.domains.index') ? 'text-slate-300 hover:bg-slate-800 hover:text-white' : 'text-slate-500 cursor-not-allowed') }}"
+                    href="{{ route('admin.domains.index') }}"
+                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.domains.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
                 >
                     <span class="flex items-center gap-3">
                         <i data-lucide="folder-tree" class="w-4 h-4"></i>
@@ -110,8 +110,8 @@
                 </a>
 
                 <a
-                    href="{{ Route::has('admin.publishers.index') ? route('admin.publishers.index') : '#' }}"
-                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.publishers.*') ? 'bg-indigo-600 text-white' : (Route::has('admin.publishers.index') ? 'text-slate-300 hover:bg-slate-800 hover:text-white' : 'text-slate-500 cursor-not-allowed') }}"
+                    href="{{ route('admin.publishers.index') }}"
+                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.publishers.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
                 >
                     <span class="flex items-center gap-3">
                         <i data-lucide="building-2" class="w-4 h-4"></i>
@@ -120,8 +120,8 @@
                 </a>
 
                 <a
-                    href="{{ Route::has('admin.licenses.index') ? route('admin.licenses.index') : '#' }}"
-                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.licenses.*') ? 'bg-indigo-600 text-white' : (Route::has('admin.licenses.index') ? 'text-slate-300 hover:bg-slate-800 hover:text-white' : 'text-slate-500 cursor-not-allowed') }}"
+                    href="{{ route('admin.licenses.index') }}"
+                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.licenses.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
                 >
                     <span class="flex items-center gap-3">
                         <i data-lucide="scale" class="w-4 h-4"></i>
@@ -147,8 +147,8 @@
                 </a>
 
                 <a
-                    href="{{ Route::has('admin.profile.show') ? route('admin.profile.show') : route('profile.show') }}"
-                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.profile.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
+                    href="{{ route('admin.account.show') }}"
+                    class="flex items-center justify-between px-3 py-2.5 rounded-xl font-medium transition-colors {{ request()->routeIs('admin.account.*') ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}"
                 >
                     <span class="flex items-center gap-3">
                         <i data-lucide="user-cog" class="w-4 h-4"></i>

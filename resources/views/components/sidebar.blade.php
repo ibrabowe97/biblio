@@ -116,7 +116,7 @@
             @if (auth()->user()->isAdmin() && auth()->user()->isActive())
                 <p class="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Administration</p>
                 <a
-                    href="{{ Route::has('admin.documents.index') ? route('admin.documents.index') : route('admin.notifications.index') }}"
+                    href="{{ route('admin.dashboard') }}"
                     class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
                 >
                     <span class="flex items-center gap-3">
