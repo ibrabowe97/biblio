@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DocumentStatus;
 use App\Http\Requests\StoreDocumentRequest;
 use App\Http\Requests\UpdateDocumentRequest;
 use App\Models\Document;
 use App\Models\Domain;
+use App\Models\License;
+use App\Models\Publisher;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -15,11 +19,21 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DocumentController extends Controller
 {
-    public function create(): View
+    public function create(Request $request): View
     {
-        $domains = Domain::orderBy('name')->get();
+        $user = $request->user();
+        $canPublish = $user->canPublishDocuments();
+        $domains = Domain::active()->orderBy('name')->get();
+        $publishers = Publisher::active()->orderBy('name')->get();
+        $licenses = License::active()->orderBy('name')->get();
 
-        return view('documents.create', compact('domains'));
+        return view('documents.create', compact(
+            'user',
+            'canPublish',
+            'domains',
+            'publishers',
+            'licenses',
+        ));
     }
 
     public function store(StoreDocumentRequest $request): RedirectResponse
@@ -31,19 +45,21 @@ class DocumentController extends Controller
 
         $document = $request->user()->documents()->create([
             'domain_id' => $request->integer('domain_id'),
+            'publisher_id' => $request->integer('publisher_id'),
+            'license_id' => $request->integer('license_id'),
             'title' => $request->string('title')->toString(),
             'author' => $request->string('author')->toString(),
-            'publisher' => $request->string('publisher')->toString(),
             'published_year' => $request->integer('published_year'),
             'description' => $request->string('description')->toString(),
             'cover_path' => $coverPath,
             'pdf_path' => $pdfPath,
             'page_count' => $request->filled('page_count') ? $request->integer('page_count') : null,
+            'status' => DocumentStatus::Pending,
         ]);
 
         return redirect()
             ->route('documents.show', $document)
-            ->with('status', 'Document publié avec succès.');
+            ->with('status', 'Document soumis avec succès. Il est en attente de modération avant publication publique.');
     }
 
     public function show(Document $document): View
@@ -72,18 +88,21 @@ class DocumentController extends Controller
     {
         Gate::authorize('update', $document);
 
-        $domains = Domain::orderBy('name')->get();
+        $domains = Domain::active()->orderBy('name')->get();
+        $publishers = Publisher::active()->orderBy('name')->get();
+        $licenses = License::active()->orderBy('name')->get();
 
-        return view('documents.edit', compact('document', 'domains'));
+        return view('documents.edit', compact('document', 'domains', 'publishers', 'licenses'));
     }
 
     public function update(UpdateDocumentRequest $request, Document $document): RedirectResponse
     {
         $data = $request->safe()->only([
             'domain_id',
+            'publisher_id',
+            'license_id',
             'title',
             'author',
-            'publisher',
             'published_year',
             'description',
             'page_count',

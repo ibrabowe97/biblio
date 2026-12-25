@@ -31,12 +31,31 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                    <label for="publisher" class="block text-sm font-medium text-slate-700">Maison d'édition / Établissement</label>
-                    <input id="publisher" name="publisher" type="text" value="{{ old('publisher', $document->publisher) }}" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                    <label for="publisher_id" class="block text-sm font-medium text-slate-700">Maison d’édition / Établissement</label>
+                    <select id="publisher_id" name="publisher_id" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
+                        @foreach ($publishers as $publisher)
+                            <option value="{{ $publisher->id }}" @selected((int) old('publisher_id', $document->publisher_id) === $publisher->id)>{{ $publisher->name }}</option>
+                        @endforeach
+                    </select>
                 </div>
+                <div>
+                    <label for="license_id" class="block text-sm font-medium text-slate-700">Licence libre</label>
+                    <select id="license_id" name="license_id" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
+                        @foreach ($licenses as $license)
+                            <option value="{{ $license->id }}" @selected((int) old('license_id', $document->license_id) === $license->id)>{{ $license->name }} ({{ $license->code }})</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label for="published_year" class="block text-sm font-medium text-slate-700">Année de publication</label>
                     <input id="published_year" name="published_year" type="number" value="{{ old('published_year', $document->published_year) }}" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label for="page_count" class="block text-sm font-medium text-slate-700">Nombre de pages (optionnel)</label>
+                    <input id="page_count" name="page_count" type="number" min="1" value="{{ old('page_count', $document->page_count) }}" class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
                 </div>
             </div>
 

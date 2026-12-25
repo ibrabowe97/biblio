@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateEmailRequest;
 use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use Illuminate\Http\RedirectResponse;
@@ -45,5 +46,31 @@ class ProfileController extends Controller
         ]);
 
         return back()->with('status', 'Mot de passe modifié avec succès.');
+    }
+
+    public function updateEmail(UpdateEmailRequest $request): RedirectResponse
+    {
+        $user = $request->user();
+        $newEmail = mb_strtolower($request->string('email')->trim()->toString());
+        $emailChanged = mb_strtolower((string) $user->email) !== $newEmail;
+
+        if ($emailChanged) {
+            $user->forceFill([
+                'email' => $newEmail,
+                'email_verified_at' => null,
+            ])->save();
+
+            $user->sendEmailVerificationNotification();
+
+            return back()->with('status', 'Adresse e-mail enregistrée. Un lien de vérification vient de vous être envoyé.');
+        }
+
+        if (! $user->hasVerifiedEmail()) {
+            $user->sendEmailVerificationNotification();
+
+            return back()->with('status', 'Un nouveau lien de vérification a été envoyé à votre adresse e-mail.');
+        }
+
+        return back()->with('status', 'Votre adresse e-mail est déjà vérifiée.');
     }
 }

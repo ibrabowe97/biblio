@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReadingHistoryController;
 use App\Http\Controllers\ReadingListController;
@@ -13,6 +15,10 @@ use Illuminate\Support\Facades\Route;
 
 // Catalogue public
 Route::get('/', [CatalogController::class, 'index'])->name('catalog.index');
+
+// Pages légales
+Route::get('/cgu', [LegalController::class, 'cgu'])->name('legal.cgu');
+Route::get('/tos', [LegalController::class, 'tos'])->name('legal.tos');
 
 // Authentification par username + password
 Route::middleware('guest')->group(function () {
@@ -51,7 +57,20 @@ Route::middleware('auth')->group(function () {
     // Mon profil
     Route::get('/profil', [ProfileController::class, 'show'])->name('profile.show');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profil/email', [ProfileController::class, 'updateEmail'])->name('profile.email');
     Route::put('/profil/mot-de-passe', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    // Acceptation des CGU / ToS
+    Route::post('/conditions/accepter', [LegalController::class, 'acceptTerms'])->name('terms.accept');
+
+    // Vérification de l'adresse e-mail
+    Route::get('/email/verifier', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verifier/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
 });
 
 // Consultation publique d'un document et lecteur PDF sécurisé

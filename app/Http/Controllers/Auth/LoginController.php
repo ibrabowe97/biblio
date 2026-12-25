@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,6 +26,22 @@ class LoginController extends Controller
         if (! Auth::attempt($credentials, $remember)) {
             return back()
                 ->withErrors(['username' => 'Identifiants invalides. Vérifiez votre nom d\'utilisateur et votre mot de passe.'])
+                ->onlyInput('username');
+        }
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        if (! $user->isActive()) {
+            $message = EnsureUserIsActive::inactiveAccountMessage($user);
+
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()
+                ->route('login')
+                ->withErrors(['username' => $message])
                 ->onlyInput('username');
         }
 

@@ -22,4 +22,15 @@ class LoginRequest extends FormRequest
             'remember' => ['nullable', 'boolean'],
         ];
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'username.required' => "Le nom d'utilisateur est obligatoire.",
+            'password.required' => 'Le mot de passe est obligatoire.',
+        ];
+    }
 }
