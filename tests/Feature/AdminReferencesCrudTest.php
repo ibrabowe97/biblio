@@ -355,5 +355,35 @@ class AdminReferencesCrudTest extends TestCase
                 'name' => 'Cette licence existe déjà.',
                 'code' => 'Ce code de licence est déjà utilisé.',
             ]);
+
+        // Whitespace-only url/description on license normalize to null; non-scalar payloads fail cleanly in French
+        $this->actingAs($admin)
+            ->put(route('admin.licenses.update', $licenseA), [
+                'name' => 'Licence Ouverte 2.0',
+                'code' => 'lo-2.0',
+                'url' => '   ',
+                'description' => '   ',
+            ])
+            ->assertRedirect(route('admin.licenses.index'));
+
+        $licenseA->refresh();
+        $this->assertNull($licenseA->url);
+        $this->assertNull($licenseA->description);
+
+        $this->actingAs($admin)
+            ->post(route('admin.publishers.store'), [
+                'name' => 'Valide',
+                'slug' => ['invalid'],
+                'type' => PublisherType::Edition->value,
+            ])
+            ->assertSessionHasErrors('slug');
+
+        $this->actingAs($admin)
+            ->post(route('admin.licenses.store'), [
+                'name' => 'Valide',
+                'code' => ['invalid'],
+                'url' => ['invalid'],
+            ])
+            ->assertSessionHasErrors(['code', 'url']);
     }
 }

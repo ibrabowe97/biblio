@@ -209,8 +209,12 @@ return [
         'moderation_note' => 'note de modération',
         'rating' => 'note',
         'comment' => 'commentaire',
-        'last_page' => 'dernière page',
+        'current_page' => 'page actuelle',
         'total_pages' => 'nombre total de pages',
+        'remember' => 'se souvenir de moi',
+        'approve_after_save' => 'approuver après enregistrement',
+        'accept_terms' => "acceptation des conditions d'utilisation",
+        'license_attestation' => 'attestation de licence',
     ],
 
 ];

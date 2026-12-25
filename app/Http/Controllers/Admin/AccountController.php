@@ -23,7 +23,7 @@ class AccountController extends Controller
         $request->user()->updateAdminIdentity(
             name: $request->string('name')->toString(),
             username: $request->string('username')->toString(),
-            email: $request->filled('email') ? $request->string('email')->toString() : null,
+            email: $request->input('email'),
         );
 
         return redirect()

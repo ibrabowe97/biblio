@@ -39,7 +39,7 @@ class AdminUserController extends Controller
 
     public function store(StoreAdminUserRequest $request): RedirectResponse
     {
-        $email = User::normalizeEmail($request->filled('email') ? $request->string('email')->toString() : null);
+        $email = User::normalizeEmail($request->input('email'));
 
         User::query()->create([
             'name' => $request->string('name')->trim()->toString(),
@@ -72,7 +72,7 @@ class AdminUserController extends Controller
         $admin->updateAdminIdentity(
             name: $request->string('name')->toString(),
             username: $request->string('username')->toString(),
-            email: $request->filled('email') ? $request->string('email')->toString() : null,
+            email: $request->input('email'),
             password: $request->filled('password') ? $request->string('password')->toString() : null,
         );
 

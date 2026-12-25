@@ -89,4 +89,54 @@ class UserAdminIdentityTest extends TestCase
         $this->assertNull($unverifiedAdmin->email);
         $this->assertNull($unverifiedAdmin->email_verified_at);
     }
+
+    public function test_clearing_verified_admin_email_revokes_email_verification_and_publish_eligibility(): void
+    {
+        $adminClearingWithEmptyString = User::factory()->admin()->create([
+            'name' => 'Admin Vérifié',
+            'username' => 'admin_clear_empty',
+            'email' => 'verified1@bibliohub.fr',
+            'email_verified_at' => now(),
+            'terms_accepted_at' => now(),
+            'terms_version' => User::CURRENT_TERMS_VERSION,
+        ]);
+
+        $this->assertTrue($adminClearingWithEmptyString->hasVerifiedEmail());
+        $this->assertTrue($adminClearingWithEmptyString->canPublishDocuments());
+
+        $adminClearingWithEmptyString->updateAdminIdentity(
+            name: 'Admin Vérifié',
+            username: 'admin_clear_empty',
+            email: '',
+        );
+
+        $adminClearingWithEmptyString->refresh();
+
+        $this->assertNull($adminClearingWithEmptyString->email);
+        $this->assertNull($adminClearingWithEmptyString->email_verified_at);
+        $this->assertFalse($adminClearingWithEmptyString->hasVerifiedEmail());
+        $this->assertFalse($adminClearingWithEmptyString->canPublishDocuments());
+
+        $adminClearingWithNull = User::factory()->admin()->create([
+            'name' => 'Admin Vérifié Deux',
+            'username' => 'admin_clear_null',
+            'email' => 'verified2@bibliohub.fr',
+            'email_verified_at' => now(),
+            'terms_accepted_at' => now(),
+            'terms_version' => User::CURRENT_TERMS_VERSION,
+        ]);
+
+        $adminClearingWithNull->updateAdminIdentity(
+            name: 'Admin Vérifié Deux',
+            username: 'admin_clear_null',
+            email: null,
+        );
+
+        $adminClearingWithNull->refresh();
+
+        $this->assertNull($adminClearingWithNull->email);
+        $this->assertNull($adminClearingWithNull->email_verified_at);
+        $this->assertFalse($adminClearingWithNull->hasVerifiedEmail());
+        $this->assertFalse($adminClearingWithNull->canPublishDocuments());
+    }
 }

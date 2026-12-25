@@ -3,44 +3,15 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\PublisherType;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-abstract class PublisherRequest extends FormRequest
+abstract class PublisherRequest extends ReferenceRequest
 {
-    abstract protected function defaultIsActive(): bool;
-
     abstract protected function ignorePublisherId(): ?int;
-
-    public function authorize(): bool
-    {
-        return (bool) $this->user()?->isAdmin() && (bool) $this->user()?->isActive();
-    }
 
     protected function prepareForValidation(): void
     {
-        $rawName = $this->input('name', '');
-        $rawSlug = $this->input('slug', '');
-
-        $name = ($rawName === null || is_scalar($rawName))
-            ? trim((string) $rawName)
-            : $rawName;
-
-        if ($rawSlug === null || is_scalar($rawSlug)) {
-            $trimmedSlug = trim((string) $rawSlug);
-            $slug = $trimmedSlug !== ''
-                ? Str::slug($trimmedSlug)
-                : (is_string($name) ? Str::slug($name) : '');
-        } else {
-            $slug = $rawSlug;
-        }
-
-        $this->merge([
-            'name' => $name,
-            'slug' => $slug,
-            'is_active' => $this->boolean('is_active', $this->defaultIsActive()),
-        ]);
+        $this->normalizeNameAndSlug();
     }
 
     /**

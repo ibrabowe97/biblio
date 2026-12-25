@@ -2,36 +2,24 @@
 
 namespace App\Http\Requests\Admin;
 
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-abstract class LicenseRequest extends FormRequest
+abstract class LicenseRequest extends ReferenceRequest
 {
-    abstract protected function defaultIsActive(): bool;
-
     abstract protected function ignoreLicenseId(): ?int;
-
-    public function authorize(): bool
-    {
-        return (bool) $this->user()?->isAdmin() && (bool) $this->user()?->isActive();
-    }
 
     protected function prepareForValidation(): void
     {
-        $rawName = $this->input('name', '');
-        $rawCode = $this->input('code', '');
-        $rawUrl = $this->input('url');
-        $rawDescription = $this->input('description');
+        $name = $this->normalizeScalar($this->input('name', ''));
+        $code = $this->normalizeScalar($this->input('code', ''));
+        $url = $this->normalizeScalar($this->input('url'));
+        $description = $this->normalizeScalar($this->input('description'));
 
         $this->merge([
-            'name' => ($rawName === null || is_scalar($rawName)) ? trim((string) $rawName) : $rawName,
-            'code' => ($rawCode === null || is_scalar($rawCode)) ? mb_strtoupper(trim((string) $rawCode)) : $rawCode,
-            'url' => ($rawUrl === null || is_scalar($rawUrl))
-                ? (filled($rawUrl) ? trim((string) $rawUrl) : null)
-                : $rawUrl,
-            'description' => ($rawDescription === null || is_scalar($rawDescription))
-                ? (filled($rawDescription) ? trim((string) $rawDescription) : null)
-                : $rawDescription,
+            'name' => $name,
+            'code' => is_string($code) ? mb_strtoupper($code) : $code,
+            'url' => $url === '' ? null : $url,
+            'description' => $description === '' ? null : $description,
             'is_active' => $this->boolean('is_active', $this->defaultIsActive()),
         ]);
     }

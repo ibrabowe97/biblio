@@ -78,7 +78,9 @@ class User extends Authenticatable implements MustVerifyEmail
             'email' => $normalizedEmail,
         ];
 
-        if ($normalizedEmail !== null && $this->email_verified_at === null) {
+        if ($normalizedEmail === null) {
+            $data['email_verified_at'] = null;
+        } elseif ($this->email_verified_at === null) {
             $data['email_verified_at'] = now();
         }
 
@@ -118,6 +120,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function canPublishDocuments(): bool
     {
         return $this->isActive()
+            && filled($this->email)
             && $this->hasVerifiedEmail()
             && $this->hasAcceptedCurrentTerms();
     }

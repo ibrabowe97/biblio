@@ -364,4 +364,65 @@ class AdminUsersAndAccountTest extends TestCase
         $this->assertStringNotContainsString('Previous', __('pagination.previous'));
         $this->assertStringNotContainsString('Next', __('pagination.next'));
     }
+
+    public function test_admin_clearing_email_via_account_or_admin_management_revokes_verification_and_store_allows_blank_email(): void
+    {
+        $admin = User::factory()->admin()->create([
+            'email' => 'admin.verified@bibliohub.fr',
+            'email_verified_at' => now(),
+            'terms_accepted_at' => now(),
+            'terms_version' => User::CURRENT_TERMS_VERSION,
+        ]);
+        $otherAdmin = User::factory()->admin()->create([
+            'email' => 'other.verified@bibliohub.fr',
+            'email_verified_at' => now(),
+            'terms_accepted_at' => now(),
+            'terms_version' => User::CURRENT_TERMS_VERSION,
+        ]);
+
+        // Clearing own email via /admin/account clears email_verified_at and publish eligibility
+        $this->actingAs($admin)
+            ->put(route('admin.account.update'), [
+                'name' => $admin->name,
+                'username' => $admin->username,
+                'email' => '',
+            ])
+            ->assertRedirect(route('admin.account.show'));
+
+        $admin->refresh();
+        $this->assertNull($admin->email);
+        $this->assertNull($admin->email_verified_at);
+        $this->assertFalse($admin->hasVerifiedEmail());
+        $this->assertFalse($admin->canPublishDocuments());
+
+        // Clearing another admin's email via /admin/admins/{admin} clears email_verified_at
+        $this->actingAs($admin)
+            ->put(route('admin.admins.update', $otherAdmin), [
+                'name' => $otherAdmin->name,
+                'username' => $otherAdmin->username,
+                'email' => '',
+            ])
+            ->assertRedirect(route('admin.admins.index'));
+
+        $otherAdmin->refresh();
+        $this->assertNull($otherAdmin->email);
+        $this->assertNull($otherAdmin->email_verified_at);
+        $this->assertFalse($otherAdmin->hasVerifiedEmail());
+        $this->assertFalse($otherAdmin->canPublishDocuments());
+
+        // Creating an admin with blank email stores null email and null email_verified_at
+        $this->actingAs($admin)
+            ->post(route('admin.admins.store'), [
+                'name' => 'Admin Sans Email',
+                'username' => 'admin_sans_email',
+                'email' => '',
+                'password' => 'MotDePasseFort123!',
+                'password_confirmation' => 'MotDePasseFort123!',
+            ])
+            ->assertRedirect(route('admin.admins.index'));
+
+        $created = User::query()->where('username', 'admin_sans_email')->firstOrFail();
+        $this->assertNull($created->email);
+        $this->assertNull($created->email_verified_at);
+    }
 }
