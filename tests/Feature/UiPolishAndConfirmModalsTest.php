@@ -207,4 +207,69 @@ class UiPolishAndConfirmModalsTest extends TestCase
         $this->assertStringContainsString('form="admin-document-edit-form"', $editHtml);
         $this->assertStringContainsString('name="approve_after_save"', $editHtml);
     }
+
+    public function test_guest_navigation_hides_profile_and_visitor_card_from_sidebar_and_places_auth_buttons_top_right(): void
+    {
+        $guestHtml = $this->get(route('catalog.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertSame(1, preg_match('/<aside\b[^>]*>(.*?)<\/aside>/s', $guestHtml, $sidebarMatches));
+        $this->assertSame(1, preg_match('/<header\b[^>]*>(.*?)<\/header>/s', $guestHtml, $headerMatches));
+
+        $sidebar = $sidebarMatches[1];
+        $header = $headerMatches[1];
+
+        // Sidebar must not show profile, visitor card, or login/register buttons to guests
+        $this->assertStringNotContainsString('Mon profil', $sidebar);
+        $this->assertStringNotContainsString('Voir mon profil', $sidebar);
+        $this->assertStringNotContainsString('Mode visiteur', $sidebar);
+        $this->assertStringNotContainsString(route('profile.show'), $sidebar);
+        $this->assertStringNotContainsString('modal-sidebar-logout', $sidebar);
+        $this->assertStringNotContainsString('Connexion', $sidebar);
+        $this->assertStringNotContainsString('Inscription', $sidebar);
+        $this->assertStringNotContainsString(route('login'), $sidebar);
+        $this->assertStringNotContainsString(route('register'), $sidebar);
+
+        // Top-right header must expose Connexion and Inscription buttons for guests
+        $this->assertStringContainsString(route('login'), $header);
+        $this->assertStringContainsString('Connexion', $header);
+        $this->assertStringContainsString(route('register'), $header);
+        $this->assertStringContainsString('Inscription', $header);
+    }
+
+    public function test_authenticated_navigation_places_profile_and_logout_at_bottom_left_without_header_auth_buttons(): void
+    {
+        $user = User::factory()->create(['name' => 'Awa Diallo', 'username' => 'awa_diallo']);
+
+        $authHtml = $this->actingAs($user)
+            ->get(route('catalog.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertSame(1, preg_match('/<aside\b[^>]*>(.*?)<\/aside>/s', $authHtml, $sidebarMatches));
+        $this->assertSame(1, preg_match('/<header\b[^>]*>(.*?)<\/header>/s', $authHtml, $headerMatches));
+
+        $sidebar = $sidebarMatches[1];
+        $header = $headerMatches[1];
+
+        $this->assertSame(1, preg_match('/<nav\b[^>]*>(.*?)<\/nav>(.*)/s', $sidebar, $sidebarParts));
+        $sidebarNav = $sidebarParts[1];
+        $sidebarFooter = $sidebarParts[2];
+
+        // Header must not show guest auth buttons when connected
+        $this->assertStringNotContainsString(route('login'), $header);
+        $this->assertStringNotContainsString(route('register'), $header);
+        $this->assertStringNotContainsString('Connexion', $header);
+        $this->assertStringNotContainsString('Inscription', $header);
+
+        // Profile should live at the bottom-left with disconnection, not duplicated in the middle nav
+        $this->assertStringNotContainsString(route('profile.show'), $sidebarNav);
+        $this->assertStringContainsString(route('profile.show'), $sidebarFooter);
+        $this->assertStringContainsString('Voir mon profil', $sidebarFooter);
+        $this->assertStringContainsString('Awa Diallo', $sidebarFooter);
+        $this->assertStringContainsString('data-confirm-modal="modal-sidebar-logout"', $sidebarFooter);
+        $this->assertStringContainsString('Déconnexion', $sidebarFooter);
+        $this->assertStringNotContainsString('Mode visiteur', $sidebar);
+    }
 }

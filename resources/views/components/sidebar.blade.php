@@ -92,16 +92,6 @@
             </span>
         </a>
 
-        <a
-            href="{{ route('profile.show') }}"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('profile.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
-        >
-            <span class="flex items-center gap-3">
-                <i data-lucide="user" class="w-4 h-4"></i>
-                Mon profil
-            </span>
-        </a>
-
         @auth
             <a
                 href="{{ route('notifications.index') }}"
@@ -128,29 +118,29 @@
         @endauth
     </nav>
 
-    <!-- Carte Profil Utilisateur (Bas de sidebar) -->
-    <div class="p-3.5 m-3 rounded-xl bg-slate-50 border border-slate-200/80">
-        @auth
+    @auth
+        <!-- Carte Profil Utilisateur & Déconnexion (Bas de sidebar) -->
+        <div class="p-3.5 m-3 rounded-xl bg-slate-50 border border-slate-200/80">
             @php
                 $initials = \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(auth()->user()->name ?: auth()->user()->username, 0, 2));
             @endphp
             <div class="space-y-2.5">
                 <a
                     href="{{ route('profile.show') }}"
-                    class="flex items-center gap-2.5 min-w-0 p-1 -m-1 rounded-lg hover:bg-slate-200/60 transition-colors"
-                    title="Voir mon profil"
+                    class="flex items-center gap-2.5 min-w-0 p-1.5 -m-1.5 rounded-lg transition-colors {{ request()->routeIs('profile.*') ? 'bg-indigo-50 ring-1 ring-indigo-200/80' : 'hover:bg-slate-200/60' }}"
+                    title="Mon profil"
                 >
                     <div class="w-9 h-9 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs">
                         {{ $initials }}
                     </div>
                     <div class="min-w-0 flex-1">
                         <p class="text-sm font-semibold text-slate-900 truncate">{{ auth()->user()->name }}</p>
-                        <p class="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <p class="text-[11px] font-medium flex items-center gap-1 {{ request()->routeIs('profile.*') ? 'text-indigo-700' : 'text-emerald-600' }}">
+                            <span class="w-1.5 h-1.5 rounded-full {{ request()->routeIs('profile.*') ? 'bg-indigo-600' : 'bg-emerald-500' }}"></span>
                             Voir mon profil
                         </p>
                     </div>
-                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                    <i data-lucide="chevron-right" class="w-4 h-4 {{ request()->routeIs('profile.*') ? 'text-indigo-500' : 'text-slate-400' }} shrink-0"></i>
                 </a>
 
                 <x-confirm-modal
@@ -167,25 +157,6 @@
                     class="block w-full"
                 />
             </div>
-        @else
-            <div class="text-center space-y-2.5">
-                <p class="text-xs text-slate-500">Mode visiteur — connectez-vous pour publier ou noter.</p>
-                <div class="flex items-center gap-2">
-                    <a
-                        href="{{ route('login') }}"
-                        class="flex-1 py-2 px-3 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors"
-                    >
-                        <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
-                        Connexion
-                    </a>
-                    <a
-                        href="{{ route('register') }}"
-                        class="flex-1 text-center py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors"
-                    >
-                        Inscription
-                    </a>
-                </div>
-            </div>
-        @endauth
-    </div>
+        </div>
+    @endauth
 </aside>

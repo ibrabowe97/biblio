@@ -40,18 +40,30 @@
                             @yield('page_title', 'Catalogue public')
                         </h1>
                     </div>
-                    @if (auth()->check() || View::hasSection('topbar_actions'))
-                        <div class="flex items-center gap-2">
-                            @yield('topbar_actions')
-                            @auth
-                                <x-notification-bell
-                                    :admin="false"
-                                    :unread-count="$unreadNotificationsCount ?? 0"
-                                    :notifications="$recentNotifications ?? collect()"
-                                />
-                            @endauth
-                        </div>
-                    @endif
+                    <div class="flex items-center gap-2 shrink-0">
+                        @yield('topbar_actions')
+                        @auth
+                            <x-notification-bell
+                                :admin="false"
+                                :unread-count="$unreadNotificationsCount ?? 0"
+                                :notifications="$recentNotifications ?? collect()"
+                            />
+                        @else
+                            <a
+                                href="{{ route('login') }}"
+                                class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-xs transition-colors whitespace-nowrap"
+                            >
+                                <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+                                <span>Connexion</span>
+                            </a>
+                            <a
+                                href="{{ route('register') }}"
+                                class="inline-flex items-center justify-center px-3 sm:px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs shadow-xs transition-colors whitespace-nowrap"
+                            >
+                                Inscription
+                            </a>
+                        @endauth
+                    </div>
                 </div>
                 @yield('topbar_extra')
             </header>
