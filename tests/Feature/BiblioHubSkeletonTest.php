@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DocumentStatus;
 use App\Models\Document;
 use App\Models\Domain;
+use App\Models\License;
+use App\Models\Publisher;
 use App\Models\User;
 use App\Support\SamplePdfGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,25 +22,31 @@ class BiblioHubSkeletonTest extends TestCase
     {
         $domain = Domain::factory()->create(['name' => 'Informatique', 'slug' => 'informatique']);
         $otherDomain = Domain::factory()->create(['name' => 'Histoire', 'slug' => 'histoire']);
+        $publisher = Publisher::factory()->create(['name' => 'Presses Dev', 'slug' => 'presses-dev']);
+        $otherPublisher = Publisher::factory()->create(['name' => 'Éditions Histoire', 'slug' => 'editions-histoire']);
+        $license = License::factory()->create(['name' => 'Creative Commons BY 4.0', 'code' => 'CC-BY-4.0']);
 
-        Document::factory()->create([
+        Document::factory()->approved()->create([
             'domain_id' => $domain->id,
+            'publisher_id' => $publisher->id,
+            'license_id' => $license->id,
             'title' => 'Laravel en Pratique',
-            'publisher' => 'Presses Dev',
             'published_year' => 2025,
         ]);
 
-        Document::factory()->create([
+        Document::factory()->approved()->create([
             'domain_id' => $otherDomain->id,
+            'publisher_id' => $otherPublisher->id,
+            'license_id' => $license->id,
             'title' => 'Chroniques Antiques',
-            'publisher' => 'Éditions Histoire',
             'published_year' => 2020,
         ]);
 
         $response = $this->get(route('catalog.index', [
             'q' => 'Laravel',
             'domain' => 'informatique',
-            'publisher' => 'Presses Dev',
+            'publisher' => 'presses-dev',
+            'license' => 'CC-BY-4.0',
             'year' => 2025,
         ]));
 
@@ -76,6 +85,8 @@ class BiblioHubSkeletonTest extends TestCase
 
         $user = User::factory()->create();
         $domain = Domain::factory()->create();
+        $publisher = Publisher::factory()->create(['name' => 'BiblioPress']);
+        $license = License::factory()->create(['code' => 'CC-BY-4.0']);
 
         $pdfContent = SamplePdfGenerator::buildMultiPagePdf(['Page 1', 'Page 2']);
         $pdf = UploadedFile::fake()->createWithContent('manuel.pdf', $pdfContent);
@@ -84,25 +95,32 @@ class BiblioHubSkeletonTest extends TestCase
             'title' => 'Guide Laravel 13',
             'author' => 'Auteur Test',
             'domain_id' => $domain->id,
-            'publisher' => 'BiblioPress',
+            'publisher_id' => $publisher->id,
+            'license_id' => $license->id,
             'published_year' => 2025,
             'description' => 'Un guide pratique complet.',
             'pdf' => $pdf,
+            'license_attestation' => '1',
         ]);
 
         $document = Document::firstOrFail();
         $response->assertRedirect(route('documents.show', $document));
+        $this->assertSame(DocumentStatus::Pending, $document->status);
         Storage::disk('local')->assertExists($document->pdf_path);
 
-        $this->get(route('documents.pdf', $document))
+        // Owner streams their pending document via a valid signed URL
+        $this->actingAs($user)
+            ->get($document->signedPdfUrl())
             ->assertOk()
-            ->assertHeader('content-type', 'application/pdf');
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader('accept-ranges', 'bytes')
+            ->assertHeader('x-content-type-options', 'nosniff');
     }
 
     public function test_user_can_toggle_lists_save_reading_progress_and_review(): void
     {
         $user = User::factory()->create();
-        $document = Document::factory()->create();
+        $document = Document::factory()->approved()->create();
 
         $this->actingAs($user)
             ->post(route('reading-list.toggle', $document))
@@ -151,7 +169,7 @@ class BiblioHubSkeletonTest extends TestCase
         $owner = User::factory()->create();
         $otherUser = User::factory()->create();
         $admin = User::factory()->admin()->create();
-        $document = Document::factory()->for($owner)->create();
+        $document = Document::factory()->approved()->for($owner)->create();
 
         $this->actingAs($otherUser)
             ->delete(route('documents.destroy', $document))

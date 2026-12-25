@@ -35,7 +35,7 @@
                     {{ $document->title }}
                 </a>
             </h2>
-            <p class="mt-0.5 text-xs text-slate-500 truncate">{{ $document->author }} · {{ $document->publisher }}</p>
+            <p class="mt-0.5 text-xs text-slate-500 truncate">{{ $document->author }} · {{ $document->publisher?->name }}</p>
         </div>
 
         <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">

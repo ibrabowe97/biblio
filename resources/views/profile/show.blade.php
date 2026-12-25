@@ -15,22 +15,30 @@
 
 @section('content')
     <!-- Statistiques -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5">
             <p class="text-xs font-medium text-slate-500">Documents publiés</p>
             <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['documents_count'] }}</p>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <p class="text-xs font-medium text-slate-500">Livres lus</p>
-            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['history_count'] }}</p>
+            <p class="text-xs font-medium text-slate-500">Documents approuvés</p>
+            <p class="mt-2 text-2xl font-bold text-emerald-700">{{ $stats['approved_documents_count'] }}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <p class="text-xs font-medium text-slate-500">Liste de lecture</p>
+            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['reading_list_count'] }}</p>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-5">
             <p class="text-xs font-medium text-slate-500">Favoris</p>
             <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['favorites_count'] }}</p>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <p class="text-xs font-medium text-slate-500">Liste de lecture</p>
-            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['reading_list_count'] }}</p>
+            <p class="text-xs font-medium text-slate-500">Livres lus</p>
+            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['history_count'] }}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <p class="text-xs font-medium text-slate-500">Avis publiés</p>
+            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['reviews_count'] }}</p>
         </div>
     </div>
 
@@ -147,26 +155,45 @@
 
         <div class="mt-4 divide-y divide-slate-100">
             @forelse ($publishedDocuments as $document)
-                <div class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <a href="{{ route('documents.show', $document) }}" class="font-semibold text-slate-900 hover:text-indigo-600">
-                            {{ $document->title }}
-                        </a>
+                <div class="py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div class="min-w-0 space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a href="{{ route('documents.show', $document) }}" class="font-semibold text-slate-900 hover:text-indigo-600">
+                                {{ $document->title }}
+                            </a>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {{ $document->status->badgeClasses() }}">
+                                {{ $document->status->label() }}
+                            </span>
+                        </div>
                         <p class="text-xs text-slate-500">
-                            {{ $document->domain->name }} · {{ $document->published_year }} · {{ $document->views_count }} vues
+                            {{ $document->domain->name }}
+                            @if ($document->publisher)
+                                · {{ $document->publisher->name }}
+                            @endif
+                            · {{ $document->published_year }}
+                            · {{ $document->views_count }} vues
                         </p>
+                        @if (in_array($document->status, [\App\Enums\DocumentStatus::ChangesRequested, \App\Enums\DocumentStatus::Rejected], true) && filled($document->moderation_note))
+                            <div class="mt-2 rounded-xl border px-3 py-2 text-xs {{ $document->status->badgeClasses() }}">
+                                <span class="font-semibold">Note de modération :</span> {{ $document->moderation_note }}
+                            </div>
+                        @endif
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
-                        <a href="{{ route('documents.edit', $document) }}" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                            Modifier
-                        </a>
-                        <form method="POST" action="{{ route('documents.destroy', $document) }}" onsubmit="return confirm('Supprimer ce document ?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50">
-                                Supprimer
-                            </button>
-                        </form>
+                        @can('update', $document)
+                            <a href="{{ route('documents.edit', $document) }}" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                {{ $document->status === \App\Enums\DocumentStatus::ChangesRequested ? 'Modifier et re-soumettre' : 'Modifier' }}
+                            </a>
+                        @endcan
+                        @can('delete', $document)
+                            <form method="POST" action="{{ route('documents.destroy', $document) }}" onsubmit="return confirm('Supprimer ce document ?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50">
+                                    Supprimer
+                                </button>
+                            </form>
+                        @endcan
                     </div>
                 </div>
             @empty

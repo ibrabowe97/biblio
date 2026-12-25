@@ -4,46 +4,56 @@
 @section('page_title', 'Catalogue public')
 
 @section('topbar_extra')
-    <form method="GET" action="{{ route('catalog.index') }}" class="px-4 sm:px-6 pb-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-        <div class="relative lg:col-span-2">
+    <form method="GET" action="{{ route('catalog.index') }}" class="px-4 sm:px-6 pb-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-start">
+        <div class="relative sm:col-span-2 lg:col-span-2">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             <input
                 type="text"
                 name="q"
                 value="{{ $filters['q'] ?? '' }}"
                 placeholder="Rechercher un titre, un auteur, un sujet..."
-                class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
             >
         </div>
 
-        <select name="domain" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none">
-            <option value="">Tous les domaines</option>
-            @foreach ($domains as $domain)
-                <option value="{{ $domain->slug }}" @selected(($filters['domain'] ?? '') === $domain->slug)>
-                    {{ $domain->name }}
-                </option>
-            @endforeach
-        </select>
+        <x-smart-select
+            name="domain"
+            id="filter-domain"
+            :options="$domains"
+            :selected="$selectedFilters['domain'] ?? null"
+            placeholder="Tous les domaines"
+            empty-label="Tous les domaines"
+        />
 
-        <select name="publisher" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none">
-            <option value="">Tous les éditeurs</option>
-            @foreach ($publishers as $publisher)
-                <option value="{{ $publisher }}" @selected(($filters['publisher'] ?? '') === $publisher)>
-                    {{ $publisher }}
-                </option>
-            @endforeach
-        </select>
+        <x-smart-select
+            name="publisher"
+            id="filter-publisher"
+            :options="$publishers"
+            :selected="$selectedFilters['publisher'] ?? null"
+            placeholder="Tous les éditeurs"
+            empty-label="Tous les éditeurs"
+        />
 
-        <div class="flex gap-2">
-            <select name="year" class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm focus:bg-white focus:border-indigo-500 focus:outline-none">
-                <option value="">Toutes années</option>
-                @foreach ($years as $year)
-                    <option value="{{ $year }}" @selected((string) ($filters['year'] ?? '') === (string) $year)>
-                        {{ $year }}
-                    </option>
-                @endforeach
-            </select>
-            <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors">
+        <x-smart-select
+            name="license"
+            id="filter-license"
+            :options="$licenses->map(fn ($l) => ['id' => $l->id, 'label' => $l->name.' ('.$l->code.')'])"
+            :selected="$selectedFilters['license'] ?? null"
+            placeholder="Toutes licences"
+            empty-label="Toutes licences"
+        />
+
+        <div class="flex gap-2 items-start">
+            <x-smart-select
+                name="year"
+                id="filter-year"
+                :options="$years->map(fn ($y) => ['id' => $y, 'label' => (string) $y])"
+                :selected="$selectedFilters['year'] ?? null"
+                placeholder="Toutes années"
+                empty-label="Toutes années"
+                class="flex-1 min-w-0"
+            />
+            <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors shrink-0">
                 Filtrer
             </button>
         </div>

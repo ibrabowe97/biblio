@@ -6,11 +6,14 @@ use App\Http\Requests\StoreReviewRequest;
 use App\Models\Document;
 use App\Models\Review;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 
 class ReviewController extends Controller
 {
     public function store(StoreReviewRequest $request, Document $document): RedirectResponse
     {
+        Gate::authorize('review', $document);
+
         Review::updateOrCreate(
             [
                 'user_id' => $request->user()->id,

@@ -13,7 +13,7 @@ class ReadingListController extends Controller
     {
         $documents = $request->user()
             ->readingList()
-            ->with(['domain', 'user'])
+            ->with(['domain', 'publisher', 'license', 'user'])
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->orderByPivot('created_at', 'desc')

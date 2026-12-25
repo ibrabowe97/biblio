@@ -131,36 +131,36 @@
                         <label for="author" class="block text-sm font-medium text-slate-700">Auteur</label>
                         <input id="author" name="author" type="text" value="{{ old('author') }}" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
                     </div>
-                    <div>
-                        <label for="domain_id" class="block text-sm font-medium text-slate-700">Domaine</label>
-                        <select id="domain_id" name="domain_id" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
-                            <option value="">Sélectionner un domaine</option>
-                            @foreach ($domains as $domain)
-                                <option value="{{ $domain->id }}" @selected((int) old('domain_id') === $domain->id)>{{ $domain->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <x-smart-select
+                        name="domain_id"
+                        label="Domaine"
+                        :options="$domains"
+                        :selected="old('domain_id')"
+                        placeholder="Rechercher un domaine..."
+                        empty-label="Sélectionner un domaine"
+                        :required="true"
+                    />
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="publisher_id" class="block text-sm font-medium text-slate-700">Maison d’édition / Établissement</label>
-                        <select id="publisher_id" name="publisher_id" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
-                            <option value="">Sélectionner un éditeur</option>
-                            @foreach ($publishers as $publisher)
-                                <option value="{{ $publisher->id }}" @selected((int) old('publisher_id') === $publisher->id)>{{ $publisher->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="license_id" class="block text-sm font-medium text-slate-700">Licence libre</label>
-                        <select id="license_id" name="license_id" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
-                            <option value="">Sélectionner une licence</option>
-                            @foreach ($licenses as $license)
-                                <option value="{{ $license->id }}" @selected((int) old('license_id') === $license->id)>{{ $license->name }} ({{ $license->code }})</option>
-                            @endforeach
-                        </select>
-                    </div>
+                    <x-smart-select
+                        name="publisher_id"
+                        label="Maison d’édition / Établissement"
+                        :options="$publishers"
+                        :selected="old('publisher_id')"
+                        placeholder="Rechercher un éditeur..."
+                        empty-label="Sélectionner un éditeur"
+                        :required="true"
+                    />
+                    <x-smart-select
+                        name="license_id"
+                        label="Licence libre"
+                        :options="$licenses->map(fn ($l) => ['id' => $l->id, 'label' => $l->name.' ('.$l->code.')'])"
+                        :selected="old('license_id')"
+                        placeholder="Rechercher une licence..."
+                        empty-label="Sélectionner une licence"
+                        :required="true"
+                    />
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

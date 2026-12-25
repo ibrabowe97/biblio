@@ -13,7 +13,7 @@ class FavoriteController extends Controller
     {
         $documents = $request->user()
             ->favorites()
-            ->with(['domain', 'user'])
+            ->with(['domain', 'publisher', 'license', 'user'])
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->orderByPivot('created_at', 'desc')

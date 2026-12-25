@@ -76,4 +76,6 @@ Route::middleware('auth')->group(function () {
 // Consultation publique d'un document et lecteur PDF sécurisé
 Route::get('/documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
 Route::get('/documents/{document}/lire', [DocumentController::class, 'read'])->name('documents.read');
-Route::get('/documents/{document}/pdf', [DocumentController::class, 'streamPdf'])->name('documents.pdf');
+Route::get('/documents/{document}/pdf', [DocumentController::class, 'streamPdf'])
+    ->middleware('signed')
+    ->name('documents.pdf');

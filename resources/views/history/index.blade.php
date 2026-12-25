@@ -22,7 +22,12 @@
                                 {{ $history->document->title }}
                             </a>
                         </h2>
-                        <p class="text-xs text-slate-500">{{ $history->document->author }}</p>
+                        <p class="text-xs text-slate-500">
+                            {{ $history->document->author }}
+                            @if ($history->document->publisher)
+                                · {{ $history->document->publisher->name }}
+                            @endif
+                        </p>
 
                         <div class="mt-3 flex items-center gap-3">
                             <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">

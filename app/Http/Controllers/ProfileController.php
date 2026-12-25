@@ -17,13 +17,15 @@ class ProfileController extends Controller
 
         $stats = [
             'documents_count' => $user->documents()->count(),
-            'history_count' => $user->readingHistories()->count(),
-            'favorites_count' => $user->favorites()->count(),
+            'approved_documents_count' => $user->documents()->approved()->count(),
             'reading_list_count' => $user->readingList()->count(),
+            'favorites_count' => $user->favorites()->count(),
+            'history_count' => $user->readingHistories()->count(),
+            'reviews_count' => $user->reviews()->count(),
         ];
 
         $publishedDocuments = $user->documents()
-            ->with('domain')
+            ->with(['domain', 'publisher', 'license'])
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
             ->latest()

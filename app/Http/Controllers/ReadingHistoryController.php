@@ -7,6 +7,7 @@ use App\Models\Document;
 use App\Models\ReadingHistory;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class ReadingHistoryController extends Controller
@@ -15,7 +16,7 @@ class ReadingHistoryController extends Controller
     {
         $histories = $request->user()
             ->readingHistories()
-            ->with(['document.domain', 'document.user'])
+            ->with(['document.domain', 'document.publisher', 'document.user'])
             ->orderByDesc('last_read_at')
             ->paginate(12);
 
@@ -24,6 +25,8 @@ class ReadingHistoryController extends Controller
 
     public function store(UpdateReadingProgressRequest $request, Document $document): JsonResponse
     {
+        Gate::authorize('streamPdf', $document);
+
         $totalPages = max(1, $request->integer('total_pages'));
         $currentPage = min($totalPages, max(1, $request->integer('current_page')));
 

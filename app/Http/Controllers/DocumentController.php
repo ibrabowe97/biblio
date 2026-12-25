@@ -64,8 +64,10 @@ class DocumentController extends Controller
 
     public function show(Document $document): View
     {
+        Gate::authorize('view', $document);
+
         $document->increment('views_count');
-        $document->load(['domain', 'user', 'reviews.user'])
+        $document->load(['domain', 'publisher', 'license', 'user', 'reviews.user'])
             ->loadAvg('reviews', 'rating')
             ->loadCount('reviews');
 
@@ -74,6 +76,7 @@ class DocumentController extends Controller
         $isFavorite = $user ? $user->favorites()->where('document_id', $document->id)->exists() : false;
         $userReview = $user ? $document->reviews()->where('user_id', $user->id)->first() : null;
         $readingHistory = $user ? $document->readingHistories()->where('user_id', $user->id)->first() : null;
+        $pdfUrl = $document->signedPdfUrl();
 
         return view('documents.show', compact(
             'document',
@@ -81,6 +84,7 @@ class DocumentController extends Controller
             'isFavorite',
             'userReview',
             'readingHistory',
+            'pdfUrl',
         ));
     }
 
@@ -97,6 +101,8 @@ class DocumentController extends Controller
 
     public function update(UpdateDocumentRequest $request, Document $document): RedirectResponse
     {
+        Gate::authorize('update', $document);
+
         $data = $request->safe()->only([
             'domain_id',
             'publisher_id',
@@ -122,11 +128,23 @@ class DocumentController extends Controller
             $data['cover_path'] = $request->file('cover')->store('covers', 'public');
         }
 
+        $resubmitted = $document->status === DocumentStatus::ChangesRequested
+            && (! $request->user()->isAdmin() || $request->user()->id === $document->user_id);
+
+        if ($resubmitted) {
+            $data['status'] = DocumentStatus::Pending;
+        }
+
         $document->update($data);
 
         return redirect()
             ->route('documents.show', $document)
-            ->with('status', 'Document mis à jour.');
+            ->with(
+                'status',
+                $resubmitted
+                    ? 'Document modifié et re-soumis pour modération.'
+                    : 'Document mis à jour.',
+            );
     }
 
     public function destroy(Document $document): RedirectResponse
@@ -150,18 +168,23 @@ class DocumentController extends Controller
 
     public function read(Document $document): View
     {
-        $document->load(['domain', 'user']);
+        Gate::authorize('streamPdf', $document);
+
+        $document->load(['domain', 'publisher', 'license', 'user']);
         $history = Auth::user()
             ? $document->readingHistories()->where('user_id', Auth::id())->first()
             : null;
 
         $initialPage = $history?->current_page ?? 1;
+        $pdfUrl = $document->signedPdfUrl();
 
-        return view('documents.read', compact('document', 'initialPage'));
+        return view('documents.read', compact('document', 'initialPage', 'pdfUrl'));
     }
 
     public function streamPdf(Document $document): BinaryFileResponse
     {
+        Gate::authorize('streamPdf', $document);
+
         abort_unless(Storage::disk('local')->exists($document->pdf_path), 404);
 
         return response()->file(
@@ -169,6 +192,8 @@ class DocumentController extends Controller
             [
                 'Content-Type' => 'application/pdf',
                 'Content-Disposition' => 'inline; filename="document-'.$document->id.'.pdf"',
+                'Accept-Ranges' => 'bytes',
+                'X-Content-Type-Options' => 'nosniff',
             ],
         );
     }
