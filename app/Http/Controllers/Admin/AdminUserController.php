@@ -39,9 +39,7 @@ class AdminUserController extends Controller
 
     public function store(StoreAdminUserRequest $request): RedirectResponse
     {
-        $email = filled($request->input('email'))
-            ? mb_strtolower($request->string('email')->trim()->toString())
-            : null;
+        $email = User::normalizeEmail($request->filled('email') ? $request->string('email')->toString() : null);
 
         User::query()->create([
             'name' => $request->string('name')->trim()->toString(),
@@ -71,25 +69,12 @@ class AdminUserController extends Controller
         abort_unless($admin->isAdmin(), 404);
         Gate::authorize('update', $admin);
 
-        $email = filled($request->input('email'))
-            ? mb_strtolower($request->string('email')->trim()->toString())
-            : null;
-
-        $data = [
-            'name' => $request->string('name')->trim()->toString(),
-            'username' => $request->string('username')->trim()->toString(),
-            'email' => $email,
-        ];
-
-        if ($email !== null && $admin->email_verified_at === null) {
-            $data['email_verified_at'] = now();
-        }
-
-        if (filled($request->input('password'))) {
-            $data['password'] = $request->string('password')->toString();
-        }
-
-        $admin->update($data);
+        $admin->updateAdminIdentity(
+            name: $request->string('name')->toString(),
+            username: $request->string('username')->toString(),
+            email: $request->filled('email') ? $request->string('email')->toString() : null,
+            password: $request->filled('password') ? $request->string('password')->toString() : null,
+        );
 
         return redirect()
             ->route('admin.admins.index')

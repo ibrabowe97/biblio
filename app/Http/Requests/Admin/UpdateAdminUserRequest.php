@@ -47,7 +47,7 @@ class UpdateAdminUserRequest extends FormRequest
         ];
 
         if ($this->user()?->is($target) && $this->filled('password')) {
-            $rules['current_password'] = ['required', 'current_password'];
+            $rules['current_password'] = ['bail', 'required', 'string', 'current_password'];
         }
 
         return $rules;

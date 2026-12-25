@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\PublisherType;
+use App\Http\Controllers\Admin\Concerns\GuardsReferencedDeletion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StorePublisherRequest;
 use App\Http\Requests\Admin\UpdatePublisherRequest;
@@ -12,6 +13,8 @@ use Illuminate\View\View;
 
 class PublisherController extends Controller
 {
+    use GuardsReferencedDeletion;
+
     public function index(): View
     {
         $publishers = Publisher::query()
@@ -56,18 +59,6 @@ class PublisherController extends Controller
 
     public function destroy(Publisher $publisher): RedirectResponse
     {
-        $documentsCount = $publisher->documents()->count();
-
-        if ($documentsCount > 0) {
-            return redirect()
-                ->route('admin.publishers.index')
-                ->with('error', "Impossible de supprimer cette entrée car elle est utilisée par {$documentsCount} document(s). Désactivez-la plutôt.");
-        }
-
-        $publisher->delete();
-
-        return redirect()
-            ->route('admin.publishers.index')
-            ->with('status', "Maison d'édition supprimée avec succès.");
+        return $this->destroyIfUnreferenced($publisher, 'admin.publishers.index', "Maison d'édition supprimée avec succès.");
     }
 }

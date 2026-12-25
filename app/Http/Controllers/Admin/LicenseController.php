@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\GuardsReferencedDeletion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreLicenseRequest;
 use App\Http\Requests\Admin\UpdateLicenseRequest;
@@ -11,6 +12,8 @@ use Illuminate\View\View;
 
 class LicenseController extends Controller
 {
+    use GuardsReferencedDeletion;
+
     public function index(): View
     {
         $licenses = License::query()
@@ -51,18 +54,6 @@ class LicenseController extends Controller
 
     public function destroy(License $license): RedirectResponse
     {
-        $documentsCount = $license->documents()->count();
-
-        if ($documentsCount > 0) {
-            return redirect()
-                ->route('admin.licenses.index')
-                ->with('error', "Impossible de supprimer cette entrée car elle est utilisée par {$documentsCount} document(s). Désactivez-la plutôt.");
-        }
-
-        $license->delete();
-
-        return redirect()
-            ->route('admin.licenses.index')
-            ->with('status', 'Licence supprimée avec succès.');
+        return $this->destroyIfUnreferenced($license, 'admin.licenses.index', 'Licence supprimée avec succès.');
     }
 }

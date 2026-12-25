@@ -302,4 +302,66 @@ class AdminUsersAndAccountTest extends TestCase
                 'password' => 'Le nouveau mot de passe est obligatoire.',
             ]);
     }
+
+    public function test_non_string_password_and_fallback_validation_payloads_return_french_messages(): void
+    {
+        $admin = User::factory()->admin()->create([
+            'password' => 'CurrentPass123!',
+        ]);
+        $client = User::factory()->create([
+            'password' => 'CurrentPass123!',
+        ]);
+
+        // Non-string password payload on admin password route
+        $adminPasswordResponse = $this->actingAs($admin)
+            ->put(route('admin.account.password'), [
+                'current_password' => 'CurrentPass123!',
+                'password' => ['invalid'],
+                'password_confirmation' => ['invalid'],
+            ]);
+
+        $adminPasswordResponse->assertSessionHasErrors([
+            'password' => 'Le nouveau mot de passe doit être une chaîne de caractères.',
+        ]);
+        $this->assertStringNotContainsString(
+            'must be a string',
+            (string) session('errors')->first('password'),
+        );
+
+        // Non-string current_password payload on client password route (must not crash or leak English)
+        $clientPasswordResponse = $this->actingAs($client)
+            ->put(route('profile.password'), [
+                'current_password' => ['invalid'],
+                'password' => ['invalid'],
+                'password_confirmation' => ['invalid'],
+            ]);
+
+        $clientPasswordResponse->assertSessionHasErrors([
+            'current_password' => 'Le mot de passe actuel doit être une chaîne de caractères.',
+            'password' => 'Le nouveau mot de passe doit être une chaîne de caractères.',
+        ]);
+        $this->assertStringNotContainsString(
+            'must be a string',
+            (string) session('errors')->first('current_password'),
+        );
+
+        // Crafted non-string payload on an endpoint relying on Laravel's default validation messages
+        $accountResponse = $this->actingAs($admin)
+            ->put(route('admin.account.update'), [
+                'name' => ['invalid'],
+                'username' => $admin->username,
+                'email' => $admin->email,
+            ]);
+
+        $accountResponse->assertSessionHasErrors('name');
+        $nameError = (string) session('errors')->first('name');
+        $this->assertStringNotContainsString('must be a string', $nameError);
+        $this->assertStringContainsString('chaîne de caractères', $nameError);
+
+        // French Laravel translation files loaded for auth and pagination
+        $this->assertSame('fr', app()->getLocale());
+        $this->assertStringNotContainsString('credentials', __('auth.failed'));
+        $this->assertStringNotContainsString('Previous', __('pagination.previous'));
+        $this->assertStringNotContainsString('Next', __('pagination.next'));
+    }
 }

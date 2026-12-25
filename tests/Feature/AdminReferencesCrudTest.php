@@ -241,4 +241,119 @@ class AdminReferencesCrudTest extends TestCase
 
         $this->assertDatabaseMissing('licenses', ['id' => $license->id]);
     }
+
+    public function test_reference_requests_preserve_is_active_defaults_uniqueness_ignore_and_french_validation(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        // 1. Domain: omitted is_active defaults to true on store, false on update; own name/slug ignored on update; duplicates rejected in French
+        $this->actingAs($admin)
+            ->post(route('admin.domains.store'), [
+                'name' => 'Physique Quantique',
+                'slug' => '',
+            ])
+            ->assertRedirect(route('admin.domains.index'));
+
+        $domainA = Domain::query()->where('slug', 'physique-quantique')->firstOrFail();
+        $this->assertTrue($domainA->is_active);
+
+        $domainB = Domain::factory()->create(['name' => 'Biologie', 'slug' => 'biologie']);
+
+        // Updating domainA keeping its own name/slug with omitted is_active succeeds and sets is_active = false
+        $this->actingAs($admin)
+            ->put(route('admin.domains.update', $domainA), [
+                'name' => 'Physique Quantique',
+                'slug' => 'physique-quantique',
+            ])
+            ->assertRedirect(route('admin.domains.index'));
+
+        $this->assertFalse($domainA->refresh()->is_active);
+
+        // Colliding with domainB fails with French messages
+        $this->actingAs($admin)
+            ->put(route('admin.domains.update', $domainA), [
+                'name' => 'Biologie',
+                'slug' => 'biologie',
+            ])
+            ->assertSessionHasErrors([
+                'name' => 'Ce nom de domaine existe déjà.',
+                'slug' => 'Ce slug est déjà utilisé par un autre domaine.',
+            ]);
+
+        // Crafted non-string payload returns French validation error cleanly (no 500)
+        $nonStringDomain = $this->actingAs($admin)
+            ->post(route('admin.domains.store'), [
+                'name' => ['invalid'],
+                'slug' => 'valid-slug',
+            ]);
+        $nonStringDomain->assertSessionHasErrors('name');
+        $this->assertStringContainsString('chaîne de caractères', (string) session('errors')->first('name'));
+
+        // 2. Publisher: omitted is_active defaults to true on store, false on update; self-ignore & duplicate French errors
+        $this->actingAs($admin)
+            ->post(route('admin.publishers.store'), [
+                'name' => 'Éditions Horizon',
+                'slug' => '',
+                'type' => PublisherType::Edition->value,
+            ])
+            ->assertRedirect(route('admin.publishers.index'));
+
+        $publisherA = Publisher::query()->where('slug', 'editions-horizon')->firstOrFail();
+        $this->assertTrue($publisherA->is_active);
+
+        $publisherB = Publisher::factory()->create(['name' => 'Presses Nord', 'slug' => 'presses-nord']);
+
+        $this->actingAs($admin)
+            ->put(route('admin.publishers.update', $publisherA), [
+                'name' => 'Éditions Horizon',
+                'slug' => 'editions-horizon',
+                'type' => PublisherType::Edition->value,
+            ])
+            ->assertRedirect(route('admin.publishers.index'));
+
+        $this->assertFalse($publisherA->refresh()->is_active);
+
+        $this->actingAs($admin)
+            ->put(route('admin.publishers.update', $publisherA), [
+                'name' => 'Presses Nord',
+                'slug' => 'presses-nord',
+                'type' => PublisherType::Edition->value,
+            ])
+            ->assertSessionHasErrors([
+                'name' => "Cette maison d'édition existe déjà.",
+                'slug' => "Ce slug est déjà utilisé par une autre maison d'édition.",
+            ]);
+
+        // 3. License: omitted is_active defaults to true on store, false on update; self-ignore & duplicate French errors
+        $this->actingAs($admin)
+            ->post(route('admin.licenses.store'), [
+                'name' => 'Licence Ouverte 2.0',
+                'code' => 'lo-2.0',
+            ])
+            ->assertRedirect(route('admin.licenses.index'));
+
+        $licenseA = License::query()->where('code', 'LO-2.0')->firstOrFail();
+        $this->assertTrue($licenseA->is_active);
+
+        $licenseB = License::factory()->create(['name' => 'MIT Libre', 'code' => 'MIT']);
+
+        $this->actingAs($admin)
+            ->put(route('admin.licenses.update', $licenseA), [
+                'name' => 'Licence Ouverte 2.0',
+                'code' => 'lo-2.0',
+            ])
+            ->assertRedirect(route('admin.licenses.index'));
+
+        $this->assertFalse($licenseA->refresh()->is_active);
+
+        $this->actingAs($admin)
+            ->put(route('admin.licenses.update', $licenseA), [
+                'name' => 'MIT Libre',
+                'code' => 'mit',
+            ])
+            ->assertSessionHasErrors([
+                'name' => 'Cette licence existe déjà.',
+                'code' => 'Ce code de licence est déjà utilisé.',
+            ]);
+    }
 }

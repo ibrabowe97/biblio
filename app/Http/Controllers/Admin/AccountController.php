@@ -20,22 +20,11 @@ class AccountController extends Controller
 
     public function update(UpdateAdminAccountRequest $request): RedirectResponse
     {
-        $admin = $request->user();
-        $email = filled($request->input('email'))
-            ? mb_strtolower($request->string('email')->trim()->toString())
-            : null;
-
-        $data = [
-            'name' => $request->string('name')->trim()->toString(),
-            'username' => $request->string('username')->trim()->toString(),
-            'email' => $email,
-        ];
-
-        if ($email !== null && $admin->email_verified_at === null) {
-            $data['email_verified_at'] = now();
-        }
-
-        $admin->update($data);
+        $request->user()->updateAdminIdentity(
+            name: $request->string('name')->toString(),
+            username: $request->string('username')->toString(),
+            email: $request->filled('email') ? $request->string('email')->toString() : null,
+        );
 
         return redirect()
             ->route('admin.account.show')

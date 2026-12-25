@@ -61,6 +61,34 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    public static function normalizeEmail(?string $email): ?string
+    {
+        $trimmed = $email !== null ? trim($email) : '';
+
+        return $trimmed !== '' ? mb_strtolower($trimmed) : null;
+    }
+
+    public function updateAdminIdentity(string $name, string $username, ?string $email, ?string $password = null): void
+    {
+        $normalizedEmail = self::normalizeEmail($email);
+
+        $data = [
+            'name' => trim($name),
+            'username' => trim($username),
+            'email' => $normalizedEmail,
+        ];
+
+        if ($normalizedEmail !== null && $this->email_verified_at === null) {
+            $data['email_verified_at'] = now();
+        }
+
+        if ($password !== null && $password !== '') {
+            $data['password'] = $password;
+        }
+
+        $this->update($data);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;

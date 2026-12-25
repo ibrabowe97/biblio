@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\GuardsReferencedDeletion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreDomainRequest;
 use App\Http\Requests\Admin\UpdateDomainRequest;
@@ -11,6 +12,8 @@ use Illuminate\View\View;
 
 class DomainController extends Controller
 {
+    use GuardsReferencedDeletion;
+
     public function index(): View
     {
         $domains = Domain::query()
@@ -51,18 +54,6 @@ class DomainController extends Controller
 
     public function destroy(Domain $domain): RedirectResponse
     {
-        $documentsCount = $domain->documents()->count();
-
-        if ($documentsCount > 0) {
-            return redirect()
-                ->route('admin.domains.index')
-                ->with('error', "Impossible de supprimer cette entrée car elle est utilisée par {$documentsCount} document(s). Désactivez-la plutôt.");
-        }
-
-        $domain->delete();
-
-        return redirect()
-            ->route('admin.domains.index')
-            ->with('status', 'Domaine supprimé avec succès.');
+        return $this->destroyIfUnreferenced($domain, 'admin.domains.index', 'Domaine supprimé avec succès.');
     }
 }
