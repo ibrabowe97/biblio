@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Requests\Admin;
+
+use App\Models\Document;
+use Illuminate\Foundation\Http\FormRequest;
+
+class RejectDocumentRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        $document = $this->route('document');
+
+        return $document instanceof Document && (bool) $this->user()?->can('moderate', $document);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'moderation_note' => ['required', 'string', 'max:2000'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'moderation_note.required' => 'Le motif du rejet est obligatoire.',
+            'moderation_note.max' => 'Le motif du rejet ne peut pas dépasser 2000 caractères.',
+        ];
+    }
+}

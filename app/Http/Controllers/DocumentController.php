@@ -9,10 +9,13 @@ use App\Models\Document;
 use App\Models\Domain;
 use App\Models\License;
 use App\Models\Publisher;
+use App\Models\User;
+use App\Notifications\DocumentSubmittedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -56,6 +59,12 @@ class DocumentController extends Controller
             'page_count' => $request->filled('page_count') ? $request->integer('page_count') : null,
             'status' => DocumentStatus::Pending,
         ]);
+
+        $document->loadMissing('user');
+        $activeAdmins = User::admins()->active()->get();
+        if ($activeAdmins->isNotEmpty()) {
+            Notification::send($activeAdmins, new DocumentSubmittedNotification($document, resubmitted: false));
+        }
 
         return redirect()
             ->route('documents.show', $document)
@@ -136,6 +145,14 @@ class DocumentController extends Controller
         }
 
         $document->update($data);
+
+        if ($resubmitted && ! $request->user()->isAdmin()) {
+            $document->loadMissing('user');
+            $activeAdmins = User::admins()->active()->get();
+            if ($activeAdmins->isNotEmpty()) {
+                Notification::send($activeAdmins, new DocumentSubmittedNotification($document, resubmitted: true));
+            }
+        }
 
         return redirect()
             ->route('documents.show', $document)

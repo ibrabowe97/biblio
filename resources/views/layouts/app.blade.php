@@ -40,9 +40,16 @@
                             @yield('page_title', 'Catalogue public')
                         </h1>
                     </div>
-                    @hasSection('topbar_actions')
+                    @if (auth()->check() || View::hasSection('topbar_actions'))
                         <div class="flex items-center gap-2">
                             @yield('topbar_actions')
+                            @auth
+                                <x-notification-bell
+                                    :admin="false"
+                                    :unread-count="$unreadNotificationsCount ?? 0"
+                                    :notifications="$recentNotifications ?? collect()"
+                                />
+                            @endauth
                         </div>
                     @endif
                 </div>

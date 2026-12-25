@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\View\Composers\NotificationComposer;
 use App\Http\View\Composers\SidebarComposer;
 use App\Models\Document;
 use App\Models\User;
@@ -24,5 +25,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, AdminUserPolicy::class);
 
         View::composer(['layouts.app', 'components.sidebar'], SidebarComposer::class);
+        View::composer(['layouts.app', 'layouts.admin'], NotificationComposer::class);
     }
 }

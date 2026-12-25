@@ -101,6 +101,31 @@
                 Mon profil
             </span>
         </a>
+
+        @auth
+            <a
+                href="{{ route('notifications.index') }}"
+                class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('notifications.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+            >
+                <span class="flex items-center gap-3">
+                    <i data-lucide="bell" class="w-4 h-4"></i>
+                    Notifications
+                </span>
+            </a>
+
+            @if (auth()->user()->isAdmin() && auth()->user()->isActive())
+                <p class="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Administration</p>
+                <a
+                    href="{{ Route::has('admin.documents.index') ? route('admin.documents.index') : route('admin.notifications.index') }}"
+                    class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
+                >
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-indigo-600"></i>
+                        Espace administration
+                    </span>
+                </a>
+            @endif
+        @endauth
     </nav>
 
     <!-- Pied de sidebar : Utilisateur connecté ou Connexion -->
