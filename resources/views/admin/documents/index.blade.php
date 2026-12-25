@@ -46,21 +46,15 @@
             >
         </div>
 
-        <div>
-            <label for="admin-filter-status" class="block text-xs font-semibold text-slate-600 mb-1">Statut</label>
-            <select
-                id="admin-filter-status"
-                name="status"
-                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-            >
-                <option value="">Tous les statuts</option>
-                @foreach (\App\Enums\DocumentStatus::cases() as $statusCase)
-                    <option value="{{ $statusCase->value }}" @selected(($filters['status'] ?? '') === $statusCase->value)>
-                        {{ $statusCase->label() }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
+        <x-smart-select
+            name="status"
+            id="admin-filter-status"
+            label="Statut"
+            :options="\App\Enums\DocumentStatus::cases()"
+            :selected="$filters['status'] ?? null"
+            placeholder="Tous les statuts"
+            empty-label="Tous les statuts"
+        />
 
         <x-smart-select
             name="domain"

@@ -15,6 +15,9 @@
     $componentId = $id ?: preg_replace('/[^a-zA-Z0-9_-]+/', '-', $name);
     $resolvedErrorKey = $errorKey ?: $name;
     $resolvedSelected = old($resolvedErrorKey, $selected);
+    if ($resolvedSelected instanceof \BackedEnum) {
+        $resolvedSelected = $resolvedSelected->value;
+    }
     $resolvedSelectedString = $resolvedSelected === null ? '' : (string) $resolvedSelected;
     $invalidMessage = 'Aucune correspondance trouvée : veuillez sélectionner une valeur dans la liste.';
 
@@ -26,6 +29,16 @@
             return [
                 'id' => (string) $optId,
                 'label' => (string) $optLabel,
+            ];
+        }
+
+        if ($option instanceof \BackedEnum) {
+            $optId = (string) $option->value;
+            $optLabel = method_exists($option, 'label') ? (string) $option->label() : $optId;
+
+            return [
+                'id' => $optId,
+                'label' => $optLabel,
             ];
         }
 

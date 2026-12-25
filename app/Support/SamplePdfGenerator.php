@@ -6,10 +6,12 @@ use Illuminate\Support\Facades\Storage;
 
 class SamplePdfGenerator
 {
+    public const DEMO_PDF_PATH = 'pdfs/demo-sample.pdf';
+
     /**
      * Generate a minimal valid 6-page PDF document for demo and testing purposes.
      */
-    public static function ensureDemoPdf(string $relativePath = 'pdfs/demo-sample.pdf'): string
+    public static function ensureDemoPdf(string $relativePath = self::DEMO_PDF_PATH): string
     {
         $disk = Storage::disk('local');
 

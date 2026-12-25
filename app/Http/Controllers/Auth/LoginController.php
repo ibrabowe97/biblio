@@ -57,6 +57,8 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('catalog.index');
+        return redirect()
+            ->route('catalog.index')
+            ->with('info', 'Vous avez été déconnecté avec succès.');
     }
 }

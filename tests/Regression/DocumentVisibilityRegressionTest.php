@@ -2,6 +2,7 @@
 
 namespace Tests\Regression;
 
+use App\Enums\DocumentStatus;
 use App\Models\Document;
 use App\Models\User;
 use App\Support\SamplePdfGenerator;
@@ -167,5 +168,78 @@ class DocumentVisibilityRegressionTest extends TestCase
 
         $this->assertDatabaseCount('reviews', 0);
         $this->assertDatabaseCount('reading_histories', 0);
+    }
+
+    public function test_other_client_cannot_toggle_favorite_or_reading_list_on_non_approved_document(): void
+    {
+        $owner = User::factory()->create();
+        $otherClient = User::factory()->create();
+
+        $documents = [
+            Document::factory()->pending()->for($owner)->create(),
+            Document::factory()->changesRequested()->for($owner)->create(),
+            Document::factory()->rejected()->for($owner)->create(),
+        ];
+
+        foreach ($documents as $document) {
+            $this->actingAs($otherClient)
+                ->post(route('favorites.toggle', $document))
+                ->assertForbidden();
+
+            $this->actingAs($otherClient)
+                ->post(route('reading-list.toggle', $document))
+                ->assertForbidden();
+        }
+
+        $this->assertDatabaseCount('favorites', 0);
+        $this->assertDatabaseCount('reading_lists', 0);
+    }
+
+    public function test_previously_saved_document_disappears_from_other_users_favorites_and_reading_list_when_not_approved(): void
+    {
+        $owner = User::factory()->create();
+        $otherClient = User::factory()->create();
+
+        $rejectedDoc = Document::factory()->approved()->for($owner)->create([
+            'title' => 'Ouvrage Ensuite Rejeté',
+        ]);
+        $changesDoc = Document::factory()->approved()->for($owner)->create([
+            'title' => 'Ouvrage Ensuite En Révision',
+        ]);
+        $visibleDoc = Document::factory()->approved()->for($owner)->create([
+            'title' => 'Ouvrage Toujours Approuvé',
+        ]);
+
+        // Other client saves all three while approved
+        foreach ([$rejectedDoc, $changesDoc, $visibleDoc] as $doc) {
+            $this->actingAs($otherClient)->post(route('favorites.toggle', $doc))->assertRedirect();
+            $this->actingAs($otherClient)->post(route('reading-list.toggle', $doc))->assertRedirect();
+        }
+
+        // Later, two documents are moved out of approved status
+        $rejectedDoc->update(['status' => DocumentStatus::Rejected]);
+        $changesDoc->update(['status' => DocumentStatus::ChangesRequested]);
+
+        // Other client must no longer see their metadata in /favoris or /liste-de-lecture
+        $this->actingAs($otherClient)
+            ->get(route('favorites.index'))
+            ->assertOk()
+            ->assertSee('Ouvrage Toujours Approuvé')
+            ->assertDontSee('Ouvrage Ensuite Rejeté')
+            ->assertDontSee('Ouvrage Ensuite En Révision');
+
+        $this->actingAs($otherClient)
+            ->get(route('reading-list.index'))
+            ->assertOk()
+            ->assertSee('Ouvrage Toujours Approuvé')
+            ->assertDontSee('Ouvrage Ensuite Rejeté')
+            ->assertDontSee('Ouvrage Ensuite En Révision');
+
+        // Owner can still see their own saved documents regardless of status
+        $owner->favorites()->attach($changesDoc->id);
+        $this->actingAs($owner)
+            ->get(route('favorites.index'))
+            ->assertOk()
+            ->assertSee('Ouvrage Ensuite En Révision');
     }
 }

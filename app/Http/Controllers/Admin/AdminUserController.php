@@ -140,7 +140,6 @@ class AdminUserController extends Controller
 
         $adminName = $admin->name;
 
-        $admin->documents()->get()->each->delete();
         $admin->delete();
 
         return redirect()

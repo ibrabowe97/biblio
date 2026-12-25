@@ -26,7 +26,7 @@ class UpdateAdminUserRequest extends FormRequest
         /** @var User $target */
         $target = $this->route('admin');
 
-        return [
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'username' => [
                 'required',
@@ -45,6 +45,12 @@ class UpdateAdminUserRequest extends FormRequest
             ],
             'password' => ['nullable', 'confirmed', Password::defaults()],
         ];
+
+        if ($this->user()?->is($target) && $this->filled('password')) {
+            $rules['current_password'] = ['required', 'current_password'];
+        }
+
+        return $rules;
     }
 
     /**
@@ -58,6 +64,8 @@ class UpdateAdminUserRequest extends FormRequest
             'username.unique' => "Ce nom d'utilisateur est déjà utilisé.",
             'email.email' => "L'adresse e-mail n'est pas valide.",
             'email.unique' => 'Cette adresse e-mail est déjà utilisée.',
+            'current_password.required' => 'Votre mot de passe actuel est obligatoire pour modifier votre propre mot de passe (utilisez « Mon compte admin »).',
+            'current_password.current_password' => 'Le mot de passe actuel saisi est incorrect.',
             'password.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
         ];
     }

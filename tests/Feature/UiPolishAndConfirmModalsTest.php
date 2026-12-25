@@ -183,4 +183,28 @@ class UiPolishAndConfirmModalsTest extends TestCase
         $this->assertStringContainsString('Nouvelle version disponible.', $html);
         $this->assertStringContainsString('aria-label="Fermer la notification"', $html);
     }
+
+    public function test_admin_document_approve_and_save_and_approve_use_confirm_modals(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $pendingDoc = Document::factory()->pending()->create(['title' => 'Document à Modérer']);
+
+        $showHtml = $this->actingAs($admin)
+            ->get(route('admin.documents.show', $pendingDoc))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('data-confirm-modal="modal-approve-document"', $showHtml);
+        $this->assertStringContainsString('action="'.route('admin.documents.approve', $pendingDoc).'"', $showHtml);
+
+        $editHtml = $this->actingAs($admin)
+            ->get(route('admin.documents.edit', $pendingDoc))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('id="admin-document-edit-form"', $editHtml);
+        $this->assertStringContainsString('data-confirm-modal="modal-save-and-approve-document"', $editHtml);
+        $this->assertStringContainsString('form="admin-document-edit-form"', $editHtml);
+        $this->assertStringContainsString('name="approve_after_save"', $editHtml);
+    }
 }

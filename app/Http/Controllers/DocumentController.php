@@ -124,16 +124,12 @@ class DocumentController extends Controller
         ]);
 
         if ($request->hasFile('pdf')) {
-            if ($document->pdf_path && $document->pdf_path !== 'pdfs/demo-sample.pdf') {
-                Storage::disk('local')->delete($document->pdf_path);
-            }
+            Document::deleteStoredFileIfUnused('local', 'pdf_path', $document->pdf_path, $document->id);
             $data['pdf_path'] = $request->file('pdf')->store('pdfs', 'local');
         }
 
         if ($request->hasFile('cover')) {
-            if ($document->cover_path) {
-                Storage::disk('public')->delete($document->cover_path);
-            }
+            Document::deleteStoredFileIfUnused('public', 'cover_path', $document->cover_path, $document->id);
             $data['cover_path'] = $request->file('cover')->store('covers', 'public');
         }
 
@@ -167,14 +163,6 @@ class DocumentController extends Controller
     public function destroy(Document $document): RedirectResponse
     {
         Gate::authorize('delete', $document);
-
-        if ($document->pdf_path && $document->pdf_path !== 'pdfs/demo-sample.pdf') {
-            Storage::disk('local')->delete($document->pdf_path);
-        }
-
-        if ($document->cover_path) {
-            Storage::disk('public')->delete($document->cover_path);
-        }
 
         $document->delete();
 

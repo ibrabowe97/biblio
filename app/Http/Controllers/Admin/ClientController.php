@@ -113,7 +113,6 @@ class ClientController extends Controller
 
         $clientName = $client->name;
 
-        $client->documents()->get()->each->delete();
         $client->delete();
 
         return redirect()

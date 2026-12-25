@@ -7,6 +7,8 @@ use Illuminate\Notifications\Notification;
 
 class AccountStatusChangedNotification extends Notification
 {
+    public const TYPE = 'account_status_changed';
+
     public function __construct(
         public readonly UserStatus $status,
         public readonly ?string $reason = null,
@@ -42,7 +44,7 @@ class AccountStatusChangedNotification extends Notification
             : $baseMessage;
 
         return [
-            'type' => 'account_status_changed',
+            'type' => self::TYPE,
             'status' => $this->status->value,
             'reason' => $this->reason,
             'title' => $title,

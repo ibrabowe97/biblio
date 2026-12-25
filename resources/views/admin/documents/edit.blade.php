@@ -25,7 +25,7 @@
             </span>
         </div>
 
-        <form method="POST" action="{{ route('admin.documents.update', $document) }}" enctype="multipart/form-data" class="space-y-4">
+        <form id="admin-document-edit-form" method="POST" action="{{ route('admin.documents.update', $document) }}" enctype="multipart/form-data" class="space-y-4">
             @csrf
             @method('PUT')
 
@@ -110,15 +110,19 @@
                     Enregistrer
                 </button>
 
-                <button
-                    type="submit"
-                    name="approve_after_save"
-                    value="1"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
-                >
-                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                    <span>Enregistrer et approuver</span>
-                </button>
+                <x-confirm-modal
+                    id="modal-save-and-approve-document"
+                    title="Enregistrer et approuver ce document"
+                    description="Vos modifications seront enregistrées, le document sera immédiatement publié dans le catalogue public et son auteur sera notifié."
+                    form-id="admin-document-edit-form"
+                    confirm-name="approve_after_save"
+                    confirm-value="1"
+                    trigger-label="Enregistrer et approuver"
+                    trigger-icon="check-circle-2"
+                    trigger-class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
+                    confirm-label="Enregistrer et publier"
+                    tone="success"
+                />
 
                 <a href="{{ route('admin.documents.show', $document) }}" class="text-sm font-medium text-slate-600 hover:text-slate-900 ml-auto">
                     Annuler

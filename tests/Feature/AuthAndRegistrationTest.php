@@ -79,7 +79,8 @@ class AuthAndRegistrationTest extends TestCase
         $this->assertNotNull($user->fresh()->remember_token);
 
         $this->post(route('logout'))
-            ->assertRedirect(route('catalog.index'));
+            ->assertRedirect(route('catalog.index'))
+            ->assertSessionHas('info', 'Vous avez été déconnecté avec succès.');
 
         $this->assertGuest();
     }

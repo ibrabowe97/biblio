@@ -294,13 +294,13 @@ class DocumentSeeder extends Seeder
             $this->notifyOnce(
                 $adminUser,
                 new DocumentSubmittedNotification($pendingDoc, resubmitted: false),
-                'document_submitted',
+                DocumentSubmittedNotification::TYPE_SUBMITTED,
                 $pendingDoc->id,
             );
             $this->notifyOnce(
                 $admin2User,
                 new DocumentSubmittedNotification($pendingDoc, resubmitted: false),
-                'document_submitted',
+                DocumentSubmittedNotification::TYPE_SUBMITTED,
                 $pendingDoc->id,
             );
         }
@@ -309,19 +309,19 @@ class DocumentSeeder extends Seeder
         $this->notifyOnce(
             $demoUser,
             new DocumentModeratedNotification($seededDocs['laravel']),
-            'document_moderated',
+            DocumentModeratedNotification::TYPE,
             $seededDocs['laravel']->id,
         );
         $this->notifyOnce(
             $demoUser,
             new DocumentModeratedNotification($seededDocs['droit-licences']),
-            'document_moderated',
+            DocumentModeratedNotification::TYPE,
             $seededDocs['droit-licences']->id,
         );
         $this->notifyOnce(
             $demoUser,
             new NewReviewNotification($seededDocs['laravel'], $reviewOnLaravel, $adminUser),
-            'new_review',
+            NewReviewNotification::TYPE,
             $seededDocs['laravel']->id,
         );
     }

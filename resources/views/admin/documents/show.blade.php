@@ -99,16 +99,19 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <!-- 1. Approuver -->
                     @if ($document->status->canTransitionTo(\App\Enums\DocumentStatus::Approved))
-                        <form method="POST" action="{{ route('admin.documents.approve', $document) }}">
-                            @csrf
-                            <button
-                                type="submit"
-                                class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
-                            >
-                                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                                <span>Approuver</span>
-                            </button>
-                        </form>
+                        <x-confirm-modal
+                            id="modal-approve-document"
+                            title="Approuver ce document"
+                            description="Le document sera immédiatement publié dans le catalogue public et son auteur recevra une notification."
+                            :action="route('admin.documents.approve', $document)"
+                            method="POST"
+                            trigger-label="Approuver"
+                            trigger-icon="check-circle-2"
+                            trigger-class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
+                            confirm-label="Confirmer l'approbation"
+                            tone="success"
+                            class="w-full block"
+                        />
                     @else
                         <div class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-sm font-semibold">
                             <i data-lucide="check-circle-2" class="w-4 h-4"></i>

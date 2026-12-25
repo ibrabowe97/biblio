@@ -15,7 +15,6 @@ use App\Notifications\DocumentModeratedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class DocumentModerationController extends Controller
@@ -169,9 +168,7 @@ class DocumentModerationController extends Controller
         ]);
 
         if ($request->hasFile('cover')) {
-            if ($document->cover_path) {
-                Storage::disk('public')->delete($document->cover_path);
-            }
+            Document::deleteStoredFileIfUnused('public', 'cover_path', $document->cover_path, $document->id);
             $data['cover_path'] = $request->file('cover')->store('covers', 'public');
         }
 

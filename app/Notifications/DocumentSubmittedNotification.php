@@ -7,6 +7,10 @@ use Illuminate\Notifications\Notification;
 
 class DocumentSubmittedNotification extends Notification
 {
+    public const TYPE_SUBMITTED = 'document_submitted';
+
+    public const TYPE_RESUBMITTED = 'document_resubmitted';
+
     public function __construct(
         public readonly Document $document,
         public readonly bool $resubmitted = false,
@@ -28,7 +32,7 @@ class DocumentSubmittedNotification extends Notification
         $submitterName = $this->document->user?->name ?? 'Un membre';
 
         return [
-            'type' => $this->resubmitted ? 'document_resubmitted' : 'document_submitted',
+            'type' => $this->resubmitted ? self::TYPE_RESUBMITTED : self::TYPE_SUBMITTED,
             'title' => $this->resubmitted
                 ? 'Document re-soumis pour modération'
                 : 'Nouveau document soumis',

@@ -40,14 +40,29 @@ class Document extends Model
     protected static function booted(): void
     {
         static::deleted(function (self $document): void {
-            if ($document->pdf_path && ! self::query()->where('pdf_path', $document->pdf_path)->exists()) {
-                Storage::disk('local')->delete($document->pdf_path);
-            }
-
-            if ($document->cover_path && ! self::query()->where('cover_path', $document->cover_path)->exists()) {
-                Storage::disk('public')->delete($document->cover_path);
-            }
+            self::deleteStoredFileIfUnused('local', 'pdf_path', $document->pdf_path);
+            self::deleteStoredFileIfUnused('public', 'cover_path', $document->cover_path);
         });
+    }
+
+    public static function deleteStoredFileIfUnused(
+        string $disk,
+        string $column,
+        ?string $path,
+        ?int $ignoreDocumentId = null,
+    ): void {
+        if (! $path) {
+            return;
+        }
+
+        $isStillReferenced = self::query()
+            ->where($column, $path)
+            ->when($ignoreDocumentId !== null, fn (Builder $query) => $query->whereKeyNot($ignoreDocumentId))
+            ->exists();
+
+        if (! $isStillReferenced) {
+            Storage::disk($disk)->delete($path);
+        }
     }
 
     /**
@@ -170,6 +185,26 @@ class Document extends Model
     public function scopeApproved(Builder $query): Builder
     {
         return $query->where('status', DocumentStatus::Approved->value);
+    }
+
+    /**
+     * @param  Builder<Document>  $query
+     * @return Builder<Document>
+     */
+    public function scopeVisibleTo(Builder $query, ?User $user): Builder
+    {
+        if ($user === null) {
+            return $query->approved();
+        }
+
+        if ($user->isAdmin() && $user->isActive()) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $sub) use ($user): void {
+            $sub->where('documents.status', DocumentStatus::Approved->value)
+                ->orWhere('documents.user_id', $user->id);
+        });
     }
 
     /**

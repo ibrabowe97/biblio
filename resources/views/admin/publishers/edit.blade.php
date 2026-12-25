@@ -31,24 +31,16 @@
                 @enderror
             </div>
 
-            <div>
-                <label for="type" class="block text-sm font-medium text-slate-700 mb-1">Type <span class="text-rose-500">*</span></label>
-                <select
-                    id="type"
-                    name="type"
-                    required
-                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                >
-                    @foreach ($types as $type)
-                        <option value="{{ $type->value }}" @selected(old('type', $publisher->type->value) === $type->value)>
-                            {{ $type->label() }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('type')
-                    <p class="mt-1 text-xs font-medium text-rose-600">{{ $message }}</p>
-                @enderror
-            </div>
+            <x-smart-select
+                name="type"
+                id="type"
+                label="Type"
+                :options="$types"
+                :selected="old('type', $publisher->type->value)"
+                placeholder="Sélectionner un type..."
+                :allow-empty="false"
+                :required="true"
+            />
 
             <div>
                 <label for="slug" class="block text-sm font-medium text-slate-700 mb-1">Slug <span class="text-xs text-slate-400">(généré automatiquement si vide)</span></label>

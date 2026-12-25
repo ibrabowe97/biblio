@@ -8,6 +8,8 @@ use Illuminate\Notifications\Notification;
 
 class DocumentModeratedNotification extends Notification
 {
+    public const TYPE = 'document_moderated';
+
     public function __construct(
         public readonly Document $document,
     ) {}
@@ -48,7 +50,7 @@ class DocumentModeratedNotification extends Notification
             : route('documents.show', $this->document);
 
         return [
-            'type' => 'document_moderated',
+            'type' => self::TYPE,
             'title' => $title,
             'message' => $message,
             'document_id' => $this->document->id,

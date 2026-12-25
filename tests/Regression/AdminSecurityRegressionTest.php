@@ -11,6 +11,7 @@ use App\Models\Publisher;
 use App\Models\User;
 use App\Notifications\DocumentSubmittedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AdminSecurityRegressionTest extends TestCase
@@ -257,5 +258,65 @@ class AdminSecurityRegressionTest extends TestCase
             'id' => $otherAdmin->id,
             'status' => UserStatus::Active->value,
         ]);
+    }
+
+    public function test_forged_admin_self_update_cannot_bypass_current_password_check(): void
+    {
+        $admin = User::factory()->admin()->create([
+            'password' => 'AncienMotDePasse123!',
+        ]);
+        $otherAdmin = User::factory()->admin()->create([
+            'password' => 'AutreMotDePasse123!',
+        ]);
+
+        // Self-edit view hides direct password field and links to "Mon compte admin"
+        $this->actingAs($admin)
+            ->get(route('admin.admins.edit', $admin))
+            ->assertOk()
+            ->assertDontSee('name="password"', false)
+            ->assertSee(route('admin.account.show'), false);
+
+        // Forged PUT without current_password fails validation and leaves password untouched
+        $this->actingAs($admin)
+            ->from(route('admin.admins.edit', $admin))
+            ->put(route('admin.admins.update', $admin), [
+                'name' => $admin->name,
+                'username' => $admin->username,
+                'email' => $admin->email,
+                'password' => 'NouveauPirate123!',
+                'password_confirmation' => 'NouveauPirate123!',
+            ])
+            ->assertRedirect(route('admin.admins.edit', $admin))
+            ->assertSessionHasErrors('current_password');
+
+        // JSON request also returns 422
+        $this->actingAs($admin)
+            ->putJson(route('admin.admins.update', $admin), [
+                'name' => $admin->name,
+                'username' => $admin->username,
+                'email' => $admin->email,
+                'current_password' => 'MauvaisMotDePasse!',
+                'password' => 'NouveauPirate123!',
+                'password_confirmation' => 'NouveauPirate123!',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('current_password');
+
+        $admin->refresh();
+        $this->assertTrue(Hash::check('AncienMotDePasse123!', $admin->password));
+        $this->assertFalse(Hash::check('NouveauPirate123!', $admin->password));
+
+        // Updating another admin's password still works without current_password
+        $this->actingAs($admin)
+            ->put(route('admin.admins.update', $otherAdmin), [
+                'name' => $otherAdmin->name,
+                'username' => $otherAdmin->username,
+                'email' => $otherAdmin->email,
+                'password' => 'ResetParPair123!',
+                'password_confirmation' => 'ResetParPair123!',
+            ])
+            ->assertRedirect(route('admin.admins.index'));
+
+        $this->assertTrue(Hash::check('ResetParPair123!', $otherAdmin->fresh()->password));
     }
 }

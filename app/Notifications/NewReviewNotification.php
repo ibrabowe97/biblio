@@ -9,6 +9,8 @@ use Illuminate\Notifications\Notification;
 
 class NewReviewNotification extends Notification
 {
+    public const TYPE = 'new_review';
+
     public function __construct(
         public readonly Document $document,
         public readonly Review $review,
@@ -29,7 +31,7 @@ class NewReviewNotification extends Notification
     public function toArray(object $notifiable): array
     {
         return [
-            'type' => 'new_review',
+            'type' => self::TYPE,
             'title' => 'Nouvel avis sur votre document',
             'message' => sprintf(
                 '%s a attribué %d/5 à votre document « %s ».',

@@ -38,6 +38,13 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public const CURRENT_TERMS_VERSION = '2026-01';
 
+    protected static function booted(): void
+    {
+        static::deleting(function (self $user): void {
+            $user->documents()->get()->each->delete();
+        });
+    }
+
     /**
      * @return array<string, string>
      */

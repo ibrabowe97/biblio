@@ -5,14 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Document;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class FavoriteController extends Controller
 {
     public function index(Request $request): View
     {
-        $documents = $request->user()
+        $user = $request->user();
+
+        $documents = $user
             ->favorites()
+            ->visibleTo($user)
             ->with(['domain', 'publisher', 'license', 'user'])
             ->withAvg('reviews', 'rating')
             ->withCount('reviews')
@@ -24,6 +28,8 @@ class FavoriteController extends Controller
 
     public function toggle(Request $request, Document $document): RedirectResponse
     {
+        Gate::authorize('view', $document);
+
         $changes = $request->user()->favorites()->toggle($document->id);
         $added = count($changes['attached']) > 0;
 

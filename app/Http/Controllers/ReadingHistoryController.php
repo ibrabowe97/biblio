@@ -14,8 +14,11 @@ class ReadingHistoryController extends Controller
 {
     public function index(Request $request): View
     {
-        $histories = $request->user()
+        $user = $request->user();
+
+        $histories = $user
             ->readingHistories()
+            ->whereHas('document', fn ($query) => $query->visibleTo($user))
             ->with(['document.domain', 'document.publisher', 'document.user'])
             ->orderByDesc('last_read_at')
             ->paginate(12);

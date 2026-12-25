@@ -11,6 +11,7 @@ use App\Support\SamplePdfGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -125,5 +126,53 @@ class SmartSelectComponentTest extends TestCase
 
         $response->assertSessionHasErrors(['domain_id', 'publisher_id', 'license_id']);
         $this->assertDatabaseCount('documents', 0);
+    }
+
+    public function test_back_office_views_use_smart_select_and_no_blade_template_contains_raw_select(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $publisher = Publisher::factory()->create();
+
+        // Admin documents index status filter uses smart-select
+        $this->actingAs($admin)
+            ->get(route('admin.documents.index', ['status' => 'pending']))
+            ->assertOk()
+            ->assertSee('id="admin-filter-status"', false)
+            ->assertSee('data-smart-select="native"', false);
+
+        // Admin clients index status filter uses smart-select
+        $this->actingAs($admin)
+            ->get(route('admin.clients.index', ['status' => 'active']))
+            ->assertOk()
+            ->assertSee('id="clients-filter-status"', false)
+            ->assertSee('data-smart-select="native"', false);
+
+        // Admin publishers create & edit type selects use smart-select
+        $this->actingAs($admin)
+            ->get(route('admin.publishers.create'))
+            ->assertOk()
+            ->assertSee('name="type"', false)
+            ->assertSee('data-smart-select="native"', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.publishers.edit', $publisher))
+            ->assertOk()
+            ->assertSee('name="type"', false)
+            ->assertSee('data-smart-select="native"', false);
+
+        // Audit every Blade template: ONLY components/smart-select.blade.php may contain <select
+        $bladeFiles = File::allFiles(resource_path('views'));
+        foreach ($bladeFiles as $file) {
+            $relative = str_replace('\\', '/', $file->getRelativePathname());
+            if ($relative === 'components/smart-select.blade.php') {
+                continue;
+            }
+
+            $this->assertStringNotContainsString(
+                '<select',
+                File::get($file->getPathname()),
+                'Raw <select> found in '.$relative,
+            );
+        }
     }
 }

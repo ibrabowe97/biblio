@@ -12,6 +12,7 @@ use App\Models\Review;
 use App\Models\User;
 use App\Support\SamplePdfGenerator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -303,5 +304,71 @@ class FrontOfficeFlowTest extends TestCase
         ]);
         $response->assertSee('Documents approuvés');
         $response->assertSee('Avis publiés');
+    }
+
+    public function test_updating_or_deleting_document_preserves_files_shared_with_other_documents_and_cleans_up_unreferenced_files(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $author = User::factory()->create();
+        $otherAuthor = User::factory()->create();
+        $domain = Domain::factory()->create();
+        $publisher = Publisher::factory()->create();
+        $license = License::factory()->create();
+
+        Storage::disk('local')->put('pdfs/shared-file.pdf', SamplePdfGenerator::buildMultiPagePdf(['Partagé']));
+        Storage::disk('public')->put('covers/shared-cover.jpg', 'shared-cover-bytes');
+        Storage::disk('local')->put('pdfs/unique-file.pdf', SamplePdfGenerator::buildMultiPagePdf(['Unique']));
+        Storage::disk('public')->put('covers/unique-cover.jpg', 'unique-cover-bytes');
+
+        $sharedDoc = Document::factory()->pending()->for($author)->create([
+            'domain_id' => $domain->id,
+            'publisher_id' => $publisher->id,
+            'license_id' => $license->id,
+            'pdf_path' => 'pdfs/shared-file.pdf',
+            'cover_path' => 'covers/shared-cover.jpg',
+        ]);
+
+        // Another document references the same files
+        Document::factory()->approved()->for($otherAuthor)->create([
+            'pdf_path' => 'pdfs/shared-file.pdf',
+            'cover_path' => 'covers/shared-cover.jpg',
+        ]);
+
+        $uniqueDoc = Document::factory()->pending()->for($author)->create([
+            'domain_id' => $domain->id,
+            'publisher_id' => $publisher->id,
+            'license_id' => $license->id,
+            'pdf_path' => 'pdfs/unique-file.pdf',
+            'cover_path' => 'covers/unique-cover.jpg',
+        ]);
+
+        // Replacing PDF & cover on sharedDoc MUST NOT delete the shared files
+        $newPdf = UploadedFile::fake()->createWithContent('new.pdf', SamplePdfGenerator::buildMultiPagePdf(['Nouveau']));
+        $newCover = UploadedFile::fake()->image('new-cover.jpg', 200, 300);
+
+        $this->actingAs($author)->put(route('documents.update', $sharedDoc), [
+            'title' => 'Document Modifié',
+            'author' => 'Auteur',
+            'domain_id' => $domain->id,
+            'publisher_id' => $publisher->id,
+            'license_id' => $license->id,
+            'published_year' => 2026,
+            'description' => 'Nouvelle version.',
+            'pdf' => $newPdf,
+            'cover' => $newCover,
+        ])->assertRedirect(route('documents.show', $sharedDoc));
+
+        Storage::disk('local')->assertExists('pdfs/shared-file.pdf');
+        Storage::disk('public')->assertExists('covers/shared-cover.jpg');
+
+        // Deleting uniqueDoc MUST remove its unreferenced physical files
+        $this->actingAs($author)
+            ->delete(route('documents.destroy', $uniqueDoc))
+            ->assertRedirect(route('profile.show'));
+
+        Storage::disk('local')->assertMissing('pdfs/unique-file.pdf');
+        Storage::disk('public')->assertMissing('covers/unique-cover.jpg');
     }
 }
