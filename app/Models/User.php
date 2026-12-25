@@ -2,21 +2,41 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'username', 'email', 'password', 'bio', 'role'])]
+#[Fillable([
+    'name',
+    'username',
+    'email',
+    'email_verified_at',
+    'password',
+    'bio',
+    'terms_accepted_at',
+    'terms_version',
+    'role',
+    'status',
+    'status_reason',
+    'suspended_at',
+    'archived_at',
+])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    public const CURRENT_TERMS_VERSION = '2026-01';
 
     /**
      * @return array<string, string>
@@ -24,14 +44,74 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'role' => UserRole::class,
+            'status' => UserStatus::class,
             'email_verified_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
+            'suspended_at' => 'datetime',
+            'archived_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
 
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return $this->role === UserRole::Admin;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === UserStatus::Active;
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->status === UserStatus::Suspended;
+    }
+
+    public function isArchived(): bool
+    {
+        return $this->status === UserStatus::Archived;
+    }
+
+    public function hasAcceptedCurrentTerms(): bool
+    {
+        return $this->terms_accepted_at !== null
+            && $this->terms_version === self::CURRENT_TERMS_VERSION;
+    }
+
+    public function canPublishDocuments(): bool
+    {
+        return $this->isActive()
+            && $this->hasVerifiedEmail()
+            && $this->hasAcceptedCurrentTerms();
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('status', UserStatus::Active->value);
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeAdmins(Builder $query): Builder
+    {
+        return $query->where('role', UserRole::Admin->value);
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeClients(Builder $query): Builder
+    {
+        return $query->where('role', UserRole::Client->value);
     }
 
     /**

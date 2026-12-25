@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DocumentStatus;
 use Database\Factories\DocumentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,24 +12,43 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 #[Fillable([
     'user_id',
     'domain_id',
+    'publisher_id',
+    'license_id',
     'title',
     'author',
-    'publisher',
     'published_year',
     'description',
     'cover_path',
     'pdf_path',
     'page_count',
     'views_count',
+    'status',
+    'moderation_note',
+    'moderated_by',
+    'moderated_at',
 ])]
 class Document extends Model
 {
     /** @use HasFactory<DocumentFactory> */
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::deleted(function (self $document): void {
+            if ($document->pdf_path && ! self::query()->where('pdf_path', $document->pdf_path)->exists()) {
+                Storage::disk('local')->delete($document->pdf_path);
+            }
+
+            if ($document->cover_path && ! self::query()->where('cover_path', $document->cover_path)->exists()) {
+                Storage::disk('public')->delete($document->cover_path);
+            }
+        });
+    }
 
     /**
      * @return array<string, string>
@@ -39,6 +59,8 @@ class Document extends Model
             'published_year' => 'integer',
             'page_count' => 'integer',
             'views_count' => 'integer',
+            'status' => DocumentStatus::class,
+            'moderated_at' => 'datetime',
         ];
     }
 
@@ -56,6 +78,30 @@ class Document extends Model
     public function domain(): BelongsTo
     {
         return $this->belongsTo(Domain::class);
+    }
+
+    /**
+     * @return BelongsTo<Publisher, $this>
+     */
+    public function publisher(): BelongsTo
+    {
+        return $this->belongsTo(Publisher::class);
+    }
+
+    /**
+     * @return BelongsTo<License, $this>
+     */
+    public function license(): BelongsTo
+    {
+        return $this->belongsTo(License::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function moderator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'moderated_by');
     }
 
     /**
@@ -90,11 +136,40 @@ class Document extends Model
         return $this->hasMany(Review::class);
     }
 
+    public function averageRating(): float
+    {
+        $average = $this->getAttribute('reviews_avg_rating') ?? $this->reviews()->avg('rating');
+
+        if ($average === null) {
+            return 0.0;
+        }
+
+        return round((float) $average, 1);
+    }
+
+    public function signedPdfUrl(): string
+    {
+        return URL::temporarySignedRoute(
+            'documents.pdf',
+            now()->addMinutes(30),
+            ['document' => $this]
+        );
+    }
+
     public function getCoverUrlAttribute(): ?string
     {
         return $this->cover_path
             ? Storage::disk('public')->url($this->cover_path)
             : null;
+    }
+
+    /**
+     * @param  Builder<Document>  $query
+     * @return Builder<Document>
+     */
+    public function scopeApproved(Builder $query): Builder
+    {
+        return $query->where('status', DocumentStatus::Approved->value);
     }
 
     /**
@@ -105,17 +180,46 @@ class Document extends Model
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         return $query
-            ->when($filters['q'] ?? null, function (Builder $builder, string $search): void {
-                $builder->where(function (Builder $sub) use ($search): void {
-                    $sub->where('title', 'like', "%{$search}%")
-                        ->orWhere('author', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
+            ->when($filters['q'] ?? null, function (Builder $builder, mixed $search): void {
+                $term = trim((string) $search);
+
+                if ($term === '') {
+                    return;
+                }
+
+                $builder->where(function (Builder $sub) use ($term): void {
+                    $sub->where('title', 'like', "%{$term}%")
+                        ->orWhere('author', 'like', "%{$term}%")
+                        ->orWhere('description', 'like', "%{$term}%");
                 });
             })
-            ->when($filters['domain'] ?? null, function (Builder $builder, string $domain): void {
-                $builder->whereHas('domain', fn (Builder $sub) => $sub->where('slug', $domain)->orWhere('id', $domain));
+            ->when($filters['domain'] ?? null, function (Builder $builder, mixed $domain): void {
+                $builder->whereHas('domain', function (Builder $sub) use ($domain): void {
+                    if (is_numeric($domain)) {
+                        $sub->where('id', (int) $domain)->orWhere('slug', (string) $domain);
+                    } else {
+                        $sub->where('slug', (string) $domain);
+                    }
+                });
             })
-            ->when($filters['publisher'] ?? null, fn (Builder $builder, string $publisher) => $builder->where('publisher', $publisher))
+            ->when($filters['publisher'] ?? null, function (Builder $builder, mixed $publisher): void {
+                $builder->whereHas('publisher', function (Builder $sub) use ($publisher): void {
+                    if (is_numeric($publisher)) {
+                        $sub->where('id', (int) $publisher)->orWhere('slug', (string) $publisher);
+                    } else {
+                        $sub->where('slug', (string) $publisher);
+                    }
+                });
+            })
+            ->when($filters['license'] ?? null, function (Builder $builder, mixed $license): void {
+                $builder->whereHas('license', function (Builder $sub) use ($license): void {
+                    if (is_numeric($license)) {
+                        $sub->where('id', (int) $license)->orWhere('code', (string) $license);
+                    } else {
+                        $sub->where('code', (string) $license);
+                    }
+                });
+            })
             ->when($filters['year'] ?? null, fn (Builder $builder, mixed $year) => $builder->where('published_year', (int) $year));
     }
 }
