@@ -4,13 +4,18 @@
 @section('page_title', 'Mon profil')
 
 @section('topbar_actions')
-    <form method="POST" action="{{ route('logout') }}">
-        @csrf
-        <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold">
-            <i data-lucide="log-out" class="w-4 h-4"></i>
-            <span>Déconnexion</span>
-        </button>
-    </form>
+    <x-confirm-modal
+        id="modal-profile-logout"
+        title="Confirmer la déconnexion"
+        description="Voulez-vous vraiment vous déconnecter de votre compte BiblioHub ?"
+        :action="route('logout')"
+        method="POST"
+        trigger-label="Déconnexion"
+        trigger-icon="log-out"
+        trigger-class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-600 hover:bg-rose-600 hover:text-white hover:border-rose-600 text-xs font-semibold transition-colors"
+        confirm-label="Se déconnecter"
+        tone="danger"
+    />
 @endsection
 
 @section('content')
@@ -186,13 +191,18 @@
                             </a>
                         @endcan
                         @can('delete', $document)
-                            <form method="POST" action="{{ route('documents.destroy', $document) }}" onsubmit="return confirm('Supprimer ce document ?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50">
-                                    Supprimer
-                                </button>
-                            </form>
+                            <x-confirm-modal
+                                :id="'modal-delete-document-'.$document->id"
+                                title="Supprimer ce document"
+                                :description="'Voulez-vous vraiment supprimer « '.$document->title.' » ? Cette action est irréversible.'"
+                                :action="route('documents.destroy', $document)"
+                                method="DELETE"
+                                trigger-label="Supprimer"
+                                trigger-icon="trash-2"
+                                trigger-class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+                                confirm-label="Supprimer définitivement"
+                                tone="danger"
+                            />
                         @endcan
                     </div>
                 </div>

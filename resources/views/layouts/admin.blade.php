@@ -204,16 +204,18 @@
                             :notifications="$recentNotifications ?? collect()"
                         />
 
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button
-                                type="submit"
-                                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition-colors"
-                            >
-                                <i data-lucide="log-out" class="w-4 h-4"></i>
-                                <span class="hidden sm:inline">Déconnexion</span>
-                            </button>
-                        </form>
+                        <x-confirm-modal
+                            id="modal-admin-logout"
+                            title="Quitter l'administration"
+                            description="Voulez-vous vraiment vous déconnecter de votre session administrateur ?"
+                            :action="route('logout')"
+                            method="POST"
+                            trigger-label="Déconnexion"
+                            trigger-icon="log-out"
+                            trigger-class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 transition-colors"
+                            confirm-label="Se déconnecter"
+                            tone="danger"
+                        />
                     </div>
                 </div>
                 @yield('topbar_extra')

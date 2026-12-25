@@ -12,18 +12,28 @@ class DomainSeeder extends Seeder
     {
         $domains = [
             'Informatique',
-            'Fiction',
             'Sciences',
-            'Histoire',
             'Économie',
+            'Fiction',
+            'Histoire',
+            'Design',
             'Droit',
             'Philosophie',
+            'Médecine',
+            'Sociologie',
+            'Mathématiques',
+            'Littérature',
+            'Environnement',
+            'Architecture',
         ];
 
         foreach ($domains as $name) {
-            Domain::firstOrCreate(
+            Domain::updateOrCreate(
                 ['slug' => Str::slug($name)],
-                ['name' => $name],
+                [
+                    'name' => $name,
+                    'is_active' => true,
+                ],
             );
         }
     }

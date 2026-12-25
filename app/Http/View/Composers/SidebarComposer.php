@@ -12,11 +12,18 @@ class SidebarComposer
     {
         $user = Auth::user();
 
-        $view->with('sidebarCounts', [
-            'catalog' => Document::approved()->count(),
-            'reading_list' => $user ? $user->readingList()->count() : 0,
-            'favorites' => $user ? $user->favorites()->count() : 0,
-            'history' => $user ? $user->readingHistories()->count() : 0,
+        $readingListIds = $user ? $user->readingList()->pluck('documents.id')->all() : [];
+        $favoriteIds = $user ? $user->favorites()->pluck('documents.id')->all() : [];
+
+        $view->with([
+            'sidebarCounts' => [
+                'catalog' => Document::approved()->count(),
+                'reading_list' => count($readingListIds),
+                'favorites' => count($favoriteIds),
+                'history' => $user ? $user->readingHistories()->count() : 0,
+            ],
+            'userReadingListIds' => $readingListIds,
+            'userFavoriteIds' => $favoriteIds,
         ]);
     }
 }

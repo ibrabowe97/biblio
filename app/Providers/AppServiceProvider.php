@@ -24,7 +24,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Document::class, DocumentPolicy::class);
         Gate::policy(User::class, AdminUserPolicy::class);
 
-        View::composer(['layouts.app', 'components.sidebar'], SidebarComposer::class);
+        View::composer(
+            ['layouts.app', 'components.sidebar', 'catalog.index', 'reading-list.index', 'favorites.index'],
+            SidebarComposer::class,
+        );
         View::composer(['layouts.app', 'layouts.admin'], NotificationComposer::class);
     }
 }

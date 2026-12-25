@@ -128,38 +128,59 @@
         @endauth
     </nav>
 
-    <!-- Pied de sidebar : Utilisateur connecté ou Connexion -->
+    <!-- Carte Profil Utilisateur (Bas de sidebar) -->
     <div class="p-3.5 m-3 rounded-xl bg-slate-50 border border-slate-200/80">
         @auth
-            <div class="flex items-center justify-between gap-2">
-                <a href="{{ route('profile.show') }}" class="min-w-0">
-                    <p class="text-sm font-semibold text-slate-900 truncate">{{ auth()->user()->name }}</p>
-                    <p class="text-xs text-slate-500 truncate">{{ '@' . auth()->user()->username }}</p>
+            @php
+                $initials = \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(auth()->user()->name ?: auth()->user()->username, 0, 2));
+            @endphp
+            <div class="space-y-2.5">
+                <a
+                    href="{{ route('profile.show') }}"
+                    class="flex items-center gap-2.5 min-w-0 p-1 -m-1 rounded-lg hover:bg-slate-200/60 transition-colors"
+                    title="Voir mon profil"
+                >
+                    <div class="w-9 h-9 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs">
+                        {{ $initials }}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-slate-900 truncate">{{ auth()->user()->name }}</p>
+                        <p class="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            Voir mon profil
+                        </p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
                 </a>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button
-                        type="submit"
-                        title="Déconnexion"
-                        class="p-2 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
-                    >
-                        <i data-lucide="log-out" class="w-4 h-4"></i>
-                    </button>
-                </form>
+
+                <x-confirm-modal
+                    id="modal-sidebar-logout"
+                    title="Confirmer la déconnexion"
+                    description="Voulez-vous vraiment vous déconnecter de votre session BiblioHub ?"
+                    :action="route('logout')"
+                    method="POST"
+                    trigger-label="Déconnexion"
+                    trigger-icon="log-out"
+                    trigger-class="w-full py-2 px-3 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 font-semibold text-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                    confirm-label="Se déconnecter"
+                    tone="danger"
+                    class="block w-full"
+                />
             </div>
         @else
-            <div class="space-y-2">
-                <p class="text-xs text-slate-500">Connectez-vous pour publier et sauvegarder vos lectures.</p>
+            <div class="text-center space-y-2.5">
+                <p class="text-xs text-slate-500">Mode visiteur — connectez-vous pour publier ou noter.</p>
                 <div class="flex items-center gap-2">
                     <a
                         href="{{ route('login') }}"
-                        class="flex-1 text-center py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors"
+                        class="flex-1 py-2 px-3 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors"
                     >
+                        <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
                         Connexion
                     </a>
                     <a
                         href="{{ route('register') }}"
-                        class="flex-1 text-center py-2 px-3 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors"
+                        class="flex-1 text-center py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors"
                     >
                         Inscription
                     </a>

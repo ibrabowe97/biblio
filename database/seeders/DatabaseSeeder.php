@@ -10,6 +10,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             DomainSeeder::class,
+            PublisherSeeder::class,
+            LicenseSeeder::class,
             UserSeeder::class,
             DocumentSeeder::class,
         ]);

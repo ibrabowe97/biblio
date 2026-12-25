@@ -1,0 +1,186 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Document;
+use App\Models\Domain;
+use App\Models\License;
+use App\Models\Publisher;
+use App\Models\Review;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Tests\TestCase;
+
+class UiPolishAndConfirmModalsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_logout_and_document_delete_use_confirm_modal_without_raw_browser_confirm(): void
+    {
+        $owner = User::factory()->create(['name' => 'Awa Diallo', 'username' => 'awa_diallo']);
+        $admin = User::factory()->admin()->create(['name' => 'Admin Test', 'username' => 'admin_test']);
+        $document = Document::factory()->approved()->for($owner)->create(['title' => 'Guide Libre']);
+
+        // Front-office sidebar logout -> confirm modal + prototype initials avatar + active status dot
+        $catalogHtml = $this->actingAs($owner)
+            ->get(route('catalog.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('data-confirm-modal="modal-sidebar-logout"', $catalogHtml);
+        $this->assertStringContainsString('Voir mon profil', $catalogHtml);
+        $this->assertStringNotContainsString('return confirm(', $catalogHtml);
+
+        // Profile page logout + document delete -> both use confirm modal
+        $profileHtml = $this->actingAs($owner)
+            ->get(route('profile.show'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('data-confirm-modal="modal-profile-logout"', $profileHtml);
+        $this->assertStringContainsString('data-confirm-modal="modal-delete-document-'.$document->id.'"', $profileHtml);
+        $this->assertStringNotContainsString('return confirm(', $profileHtml);
+
+        // Document show page delete button for owner -> uses confirm modal
+        $showHtml = $this->actingAs($owner)
+            ->get(route('documents.show', $document))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('data-confirm-modal="modal-show-delete-document-'.$document->id.'"', $showHtml);
+        $this->assertStringNotContainsString('return confirm(', $showHtml);
+
+        // Back-office admin layout logout -> uses confirm modal
+        $adminHtml = $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('data-confirm-modal="modal-admin-logout"', $adminHtml);
+        $this->assertStringNotContainsString('return confirm(', $adminHtml);
+
+        // Audit every Blade template in resources/views: zero raw browser confirm()
+        $bladeFiles = File::allFiles(resource_path('views'));
+        foreach ($bladeFiles as $file) {
+            $contents = File::get($file->getPathname());
+            $this->assertStringNotContainsString(
+                'return confirm(',
+                $contents,
+                'Raw return confirm() found in '.$file->getRelativePathname(),
+            );
+            $this->assertStringNotContainsString(
+                'window.confirm(',
+                $contents,
+                'Raw window.confirm() found in '.$file->getRelativePathname(),
+            );
+        }
+    }
+
+    public function test_document_card_and_catalog_topbar_match_prototype_cover_filters_and_quick_actions(): void
+    {
+        $user = User::factory()->create();
+        $domain = Domain::factory()->create(['name' => 'Sciences', 'slug' => 'sciences']);
+        $publisher = Publisher::factory()->create(['name' => 'MIT Press', 'slug' => 'mit-press']);
+        $license = License::factory()->create(['name' => 'Creative Commons BY 4.0', 'code' => 'CC-BY-4.0']);
+
+        $document = Document::factory()->approved()->create([
+            'domain_id' => $domain->id,
+            'publisher_id' => $publisher->id,
+            'license_id' => $license->id,
+            'title' => 'Astrophysique Moderne',
+            'author' => 'Dr. Léa Vasseur',
+            'published_year' => 2025,
+            'cover_path' => null,
+        ]);
+
+        Review::factory()->create([
+            'document_id' => $document->id,
+            'user_id' => $user->id,
+            'rating' => 5,
+            'comment' => 'Remarquable.',
+        ]);
+
+        $user->readingList()->attach($document->id);
+        $user->favorites()->attach($document->id);
+
+        $response = $this->actingAs($user)->get(route('catalog.index'));
+        $response->assertOk();
+
+        $html = $response->getContent();
+
+        // Book-spine SVG dot pattern + deterministic domain gradient (Sciences -> emerald/teal)
+        $this->assertStringContainsString('book-spine', $html);
+        $this->assertStringContainsString('pat-doc-'.$document->id, $html);
+        $this->assertStringContainsString('from-emerald-600 via-teal-700 to-slate-900', $html);
+
+        // Card metadata & quick actions matching prototype
+        $this->assertStringContainsString('Lire le PDF', $html);
+        $this->assertStringContainsString(route('documents.read', $document), $html);
+        $this->assertStringContainsString(route('reading-list.toggle', $document), $html);
+        $this->assertStringContainsString(route('favorites.toggle', $document), $html);
+        $this->assertStringContainsString('fill-indigo-600', $html);
+        $this->assertStringContainsString('fill-rose-600', $html);
+
+        // Catalog topbar: Reset button + SmartSelect filters + results badge
+        $this->assertStringContainsString('Réinitialiser', $html);
+        $this->assertStringContainsString('id="filter-domain"', $html);
+        $this->assertStringContainsString('id="filter-publisher"', $html);
+        $this->assertStringContainsString('id="filter-license"', $html);
+        $this->assertStringContainsString('id="filter-year"', $html);
+        $this->assertStringContainsString('1 document', $html);
+    }
+
+    public function test_document_show_renders_interactive_star_picker_license_link_and_accessible_flash_messages(): void
+    {
+        $user = User::factory()->create();
+        $domain = Domain::factory()->create(['name' => 'Design', 'slug' => 'design']);
+        $publisher = Publisher::factory()->create(['name' => 'Dunod', 'slug' => 'dunod']);
+        $license = License::factory()->create([
+            'name' => 'Creative Commons Attribution 4.0',
+            'code' => 'CC-BY-4.0',
+            'url' => 'https://creativecommons.org/licenses/by/4.0/deed.fr',
+            'description' => 'Partage libre avec attribution.',
+        ]);
+
+        $document = Document::factory()->approved()->create([
+            'domain_id' => $domain->id,
+            'publisher_id' => $publisher->id,
+            'license_id' => $license->id,
+            'title' => 'Design Systems Modernes',
+            'cover_path' => null,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->withSession([
+                'status' => 'Document ajouté avec succès.',
+                'warning' => 'Vérifiez vos préférences.',
+                'error' => 'Action impossible.',
+                'info' => 'Nouvelle version disponible.',
+            ])
+            ->get(route('documents.show', $document));
+
+        $response->assertOk();
+        $html = $response->getContent();
+
+        // Book-spine detail cover with SVG dot pattern + Design -> violet gradient
+        $this->assertStringContainsString('pat-doc-detail-'.$document->id, $html);
+        $this->assertStringContainsString('from-violet-600 via-purple-700 to-slate-900', $html);
+
+        // Interactive 1-5 star picker synced to hidden rating input
+        $this->assertStringContainsString('data-star-picker', $html);
+        $this->assertStringContainsString('<input type="hidden" name="rating"', $html);
+        $this->assertStringContainsString('aria-label="Noter 1 sur 5"', $html);
+        $this->assertStringContainsString('aria-label="Noter 5 sur 5"', $html);
+
+        // License details badge + external URL
+        $this->assertStringContainsString('CC-BY-4.0', $html);
+        $this->assertStringContainsString('https://creativecommons.org/licenses/by/4.0/deed.fr', $html);
+        $this->assertStringContainsString('Partage libre avec attribution.', $html);
+
+        // Accessible dismissible flash messages for all 4 tones
+        $this->assertStringContainsString('role="status"', $html);
+        $this->assertStringContainsString('role="alert"', $html);
+        $this->assertStringContainsString('Document ajouté avec succès.', $html);
+        $this->assertStringContainsString('Vérifiez vos préférences.', $html);
+        $this->assertStringContainsString('Action impossible.', $html);
+        $this->assertStringContainsString('Nouvelle version disponible.', $html);
+        $this->assertStringContainsString('aria-label="Fermer la notification"', $html);
+    }
+}

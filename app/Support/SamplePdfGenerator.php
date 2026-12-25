@@ -7,17 +7,20 @@ use Illuminate\Support\Facades\Storage;
 class SamplePdfGenerator
 {
     /**
-     * Generate a minimal valid multi-page PDF document for demo and testing purposes.
+     * Generate a minimal valid 6-page PDF document for demo and testing purposes.
      */
     public static function ensureDemoPdf(string $relativePath = 'pdfs/demo-sample.pdf'): string
     {
         $disk = Storage::disk('local');
 
-        if (! $disk->exists($relativePath)) {
+        if (! $disk->exists($relativePath) || ! str_contains((string) $disk->get($relativePath), '/Count 6')) {
             $disk->put($relativePath, self::buildMultiPagePdf([
-                'BiblioHub - Document de demonstration (Page 1/3)',
-                'Chapitre 1 : Decouverte de la bibliotheque numerique (Page 2/3)',
-                'Chapitre 2 : Lecture, favoris et suivi de progression (Page 3/3)',
+                'BiblioHub - Bibliotheque Numerique Collaborative (Page 1/6)',
+                'Chapitre 1 : Architecture ouverte et licences libres (Page 2/6)',
+                'Chapitre 2 : Recherche multicritere et referentiels (Page 3/6)',
+                'Chapitre 3 : Moderation editoriale et conformite juridique (Page 4/6)',
+                'Chapitre 4 : Lecture PDF.js, favoris et suivi de progression (Page 5/6)',
+                'Conclusion : Partager le savoir librement sur BiblioHub (Page 6/6)',
             ]));
         }
 

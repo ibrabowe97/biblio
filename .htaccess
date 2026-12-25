@@ -1,14 +1,24 @@
+# Désactiver le listage des répertoires (hébergement mutualisé Namecheap Stellar / Apache)
+Options -Indexes
+
+# Bloquer l'accès direct aux fichiers sensibles même si mod_rewrite est inactif
+<FilesMatch "^(\.env(\..*)?|\.git.*|composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml|vite\.config\.js)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Bloquer l'accès direct aux fichiers sensibles
-    RewriteRule ^(\.env|composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml)$ - [F,L,NC]
+    # Bloquer tout accès direct aux fichiers et répertoires internes sensibles
+    RewriteRule ^(\.git(/.*)?|\.env(\..*)?|composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml|storage(/.*)?|database(/.*)?|bootstrap(/.*)?|config(/.*)?|resources(/.*)?|routes(/.*)?|tests(/.*)?|vendor(/.*)?)$ - [F,L,NC]
 
-    # Rediriger toutes les requêtes vers le dossier /public (Namecheap Stellar / cPanel)
+    # Rediriger toutes les requêtes publiques vers /public
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]
-</IfModule>
-
-<IfModule !mod_rewrite.c>
-    Options -Indexes
 </IfModule>

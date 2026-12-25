@@ -38,19 +38,19 @@
 @endphp
 
 <div
-    x-data="{ open: @js($shouldAutoOpen) }"
+    x-data="{ open: @js($shouldAutoOpen), openModal() { this.open = true; this.$nextTick(() => window.refreshIcons && window.refreshIcons()); } }"
     @keydown.escape.window="open = false"
-    class="inline-block"
+    {{ $attributes->merge(['class' => 'inline-block']) }}
     data-confirm-modal="{{ $modalId }}"
 >
     @if (isset($trigger))
-        <div @click="open = true">
+        <div @click="openModal()">
             {{ $trigger }}
         </div>
     @else
         <button
             type="button"
-            @click="open = true"
+            @click="openModal()"
             class="{{ $triggerClass }}"
         >
             @if ($triggerIcon)
@@ -60,79 +60,81 @@
         </button>
     @endif
 
-    <div
-        x-show="open"
-        x-transition.opacity
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="{{ $modalId }}-title"
-        style="display: none;"
-    >
+    <template x-teleport="body">
         <div
-            @click.outside="open = false"
-            class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-left"
+            x-show="open"
+            x-transition.opacity
+            class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="{{ $modalId }}-title"
+            style="display: none;"
         >
-            <div class="p-6">
-                <div class="flex items-start gap-3.5">
-                    <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 {{ $iconContainerClasses }}">
-                        <i data-lucide="{{ $tone === 'primary' ? 'help-circle' : 'alert-triangle' }}" class="w-5 h-5"></i>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <h3 id="{{ $modalId }}-title" class="text-base font-bold text-slate-900">
-                            {{ $title }}
-                        </h3>
-                        <p class="mt-1 text-sm text-slate-600 leading-relaxed">
-                            {{ $description }}
-                        </p>
-                    </div>
-                </div>
-
-                <form method="POST" action="{{ $action }}" class="mt-5 space-y-4">
-                    @csrf
-                    @if (! in_array($httpMethod, ['GET', 'POST'], true))
-                        @method($httpMethod)
-                    @endif
-                    <input type="hidden" name="_modal_id" value="{{ $modalId }}">
-
-                    @if ($requireReason)
-                        <div>
-                            <label for="{{ $modalId }}-reason" class="block text-sm font-medium text-slate-700 mb-1">
-                                {{ $reasonLabel }} <span class="text-rose-500" aria-hidden="true">*</span>
-                            </label>
-                            <textarea
-                                id="{{ $modalId }}-reason"
-                                name="{{ $reasonName }}"
-                                rows="4"
-                                required
-                                placeholder="{{ $reasonPlaceholder }}"
-                                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                            >{{ old('_modal_id') === $modalId ? old($reasonName) : '' }}</textarea>
-                            @if ($bag && $bag->has($reasonName) && old('_modal_id') === $modalId)
-                                <p class="mt-1 text-xs font-medium text-rose-600">{{ $bag->first($reasonName) }}</p>
-                            @endif
+            <div
+                @click.outside="open = false"
+                class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-left"
+            >
+                <div class="p-6">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 {{ $iconContainerClasses }}">
+                            <i data-lucide="{{ $tone === 'primary' ? 'help-circle' : 'alert-triangle' }}" class="w-5 h-5"></i>
                         </div>
-                    @endif
-
-                    {{ $slot }}
-
-                    <div class="flex items-center justify-end gap-2.5 pt-2">
-                        <button
-                            type="button"
-                            @click="open = false"
-                            class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 transition-colors"
-                        >
-                            {{ $cancelLabel }}
-                        </button>
-                        <button
-                            type="submit"
-                            class="px-4 py-2 rounded-xl text-sm font-semibold transition-colors {{ $confirmButtonClasses }}"
-                        >
-                            {{ $confirmLabel }}
-                        </button>
+                        <div class="min-w-0 flex-1">
+                            <h3 id="{{ $modalId }}-title" class="text-base font-bold text-slate-900">
+                                {{ $title }}
+                            </h3>
+                            <p class="mt-1 text-sm text-slate-600 leading-relaxed">
+                                {{ $description }}
+                            </p>
+                        </div>
                     </div>
-                </form>
+
+                    <form method="POST" action="{{ $action }}" class="mt-5 space-y-4">
+                        @csrf
+                        @if (! in_array($httpMethod, ['GET', 'POST'], true))
+                            @method($httpMethod)
+                        @endif
+                        <input type="hidden" name="_modal_id" value="{{ $modalId }}">
+
+                        @if ($requireReason)
+                            <div>
+                                <label for="{{ $modalId }}-reason" class="block text-sm font-medium text-slate-700 mb-1">
+                                    {{ $reasonLabel }} <span class="text-rose-500" aria-hidden="true">*</span>
+                                </label>
+                                <textarea
+                                    id="{{ $modalId }}-reason"
+                                    name="{{ $reasonName }}"
+                                    rows="4"
+                                    required
+                                    placeholder="{{ $reasonPlaceholder }}"
+                                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                                >{{ old('_modal_id') === $modalId ? old($reasonName) : '' }}</textarea>
+                                @if ($bag && $bag->has($reasonName) && old('_modal_id') === $modalId)
+                                    <p class="mt-1 text-xs font-medium text-rose-600">{{ $bag->first($reasonName) }}</p>
+                                @endif
+                            </div>
+                        @endif
+
+                        {{ $slot }}
+
+                        <div class="flex items-center justify-end gap-2.5 pt-2">
+                            <button
+                                type="button"
+                                @click="open = false"
+                                class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 transition-colors"
+                            >
+                                {{ $cancelLabel }}
+                            </button>
+                            <button
+                                type="submit"
+                                class="px-4 py-2 rounded-xl text-sm font-semibold transition-colors {{ $confirmButtonClasses }}"
+                            >
+                                {{ $confirmLabel }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
-    </div>
+    </template>
 </div>
