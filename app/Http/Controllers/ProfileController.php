@@ -18,9 +18,11 @@ class ProfileController extends Controller
         $stats = [
             'documents_count' => $user->documents()->count(),
             'approved_documents_count' => $user->documents()->approved()->count(),
-            'reading_list_count' => $user->readingList()->count(),
-            'favorites_count' => $user->favorites()->count(),
-            'history_count' => $user->readingHistories()->count(),
+            'reading_list_count' => $user->readingList()->visibleTo($user)->count(),
+            'favorites_count' => $user->favorites()->visibleTo($user)->count(),
+            'history_count' => $user->readingHistories()
+                ->whereHas('document', fn ($query) => $query->visibleTo($user))
+                ->count(),
             'reviews_count' => $user->reviews()->count(),
         ];
 

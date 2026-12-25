@@ -242,4 +242,56 @@ class DocumentVisibilityRegressionTest extends TestCase
             ->assertOk()
             ->assertSee('Ouvrage Ensuite En Révision');
     }
+
+    public function test_profile_stats_only_count_documents_visible_to_user(): void
+    {
+        $owner = User::factory()->create();
+        $otherClient = User::factory()->create();
+
+        $rejectedDoc = Document::factory()->approved()->for($owner)->create();
+        $changesDoc = Document::factory()->approved()->for($owner)->create();
+        $visibleDoc = Document::factory()->approved()->for($owner)->create();
+
+        // Other client interacts with all three documents while they are approved
+        foreach ([$rejectedDoc, $changesDoc, $visibleDoc] as $doc) {
+            $this->actingAs($otherClient)->post(route('favorites.toggle', $doc))->assertRedirect();
+            $this->actingAs($otherClient)->post(route('reading-list.toggle', $doc))->assertRedirect();
+            $this->actingAs($otherClient)->postJson(route('history.store', $doc), [
+                'current_page' => 2,
+                'total_pages' => 10,
+            ])->assertOk();
+        }
+
+        // Owner also saves and reads their own document before it becomes non-approved
+        $this->actingAs($owner)->post(route('favorites.toggle', $changesDoc))->assertRedirect();
+        $this->actingAs($owner)->post(route('reading-list.toggle', $changesDoc))->assertRedirect();
+        $this->actingAs($owner)->postJson(route('history.store', $changesDoc), [
+            'current_page' => 3,
+            'total_pages' => 10,
+        ])->assertOk();
+
+        // Two documents become non-approved
+        $rejectedDoc->update(['status' => DocumentStatus::Rejected]);
+        $changesDoc->update(['status' => DocumentStatus::ChangesRequested]);
+
+        // Other client's /profil stats must exclude hidden documents (matching sidebar & lists)
+        $otherResponse = $this->actingAs($otherClient)
+            ->get(route('profile.show'))
+            ->assertOk();
+
+        $otherStats = $otherResponse->viewData('stats');
+        $this->assertSame(1, $otherStats['reading_list_count']);
+        $this->assertSame(1, $otherStats['favorites_count']);
+        $this->assertSame(1, $otherStats['history_count']);
+
+        // Owner's /profil stats must still count their own non-approved document
+        $ownerResponse = $this->actingAs($owner)
+            ->get(route('profile.show'))
+            ->assertOk();
+
+        $ownerStats = $ownerResponse->viewData('stats');
+        $this->assertSame(1, $ownerStats['reading_list_count']);
+        $this->assertSame(1, $ownerStats['favorites_count']);
+        $this->assertSame(1, $ownerStats['history_count']);
+    }
 }

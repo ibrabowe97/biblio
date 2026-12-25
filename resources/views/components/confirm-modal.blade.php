@@ -17,7 +17,6 @@
     'reasonName' => 'moderation_note',
     'reasonLabel' => 'Motif obligatoire',
     'reasonPlaceholder' => 'Précisez le motif de cette décision...',
-    'errorBag' => null,
 ])
 
 @php
@@ -44,12 +43,11 @@
         default => 'alert-triangle',
     };
 
-    $bag = $errorBag && isset($errors) ? $errors->getBag($errorBag) : ($errors ?? null);
-    $shouldAutoOpen = $requireReason && $bag && $bag->has($reasonName) && old('_modal_id') === $modalId;
+    $hasReasonError = $requireReason && isset($errors) && $errors->has($reasonName) && old('_modal_id') === $modalId;
 @endphp
 
 <div
-    x-data="{ open: @js($shouldAutoOpen), openModal() { this.open = true; this.$nextTick(() => window.refreshIcons && window.refreshIcons()); } }"
+    x-data="{ open: @js($hasReasonError), openModal() { this.open = true; this.$nextTick(() => window.refreshIcons && window.refreshIcons()); } }"
     @keydown.escape.window="open = false"
     {{ $attributes->merge(['class' => 'inline-block']) }}
     data-confirm-modal="{{ $modalId }}"
@@ -145,8 +143,8 @@
                                         placeholder="{{ $reasonPlaceholder }}"
                                         class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
                                     >{{ old('_modal_id') === $modalId ? old($reasonName) : '' }}</textarea>
-                                    @if ($bag && $bag->has($reasonName) && old('_modal_id') === $modalId)
-                                        <p class="mt-1 text-xs font-medium text-rose-600">{{ $bag->first($reasonName) }}</p>
+                                    @if ($hasReasonError)
+                                        <p class="mt-1 text-xs font-medium text-rose-600">{{ $errors->first($reasonName) }}</p>
                                     @endif
                                 </div>
                             @endif

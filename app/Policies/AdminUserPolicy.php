@@ -23,18 +23,15 @@ class AdminUserPolicy
 
     public function suspend(User $user, User $target): bool
     {
-        if (! $this->isActiveAdmin($user) || ! $target->isAdmin() || $user->id === $target->id) {
-            return false;
-        }
-
-        if ($target->isActive()) {
-            return User::query()->admins()->active()->count() > 1;
-        }
-
-        return true;
+        return $this->canRemoveOrSuspendAdmin($user, $target);
     }
 
     public function delete(User $user, User $target): bool
+    {
+        return $this->canRemoveOrSuspendAdmin($user, $target);
+    }
+
+    private function canRemoveOrSuspendAdmin(User $user, User $target): bool
     {
         if (! $this->isActiveAdmin($user) || ! $target->isAdmin() || $user->id === $target->id) {
             return false;

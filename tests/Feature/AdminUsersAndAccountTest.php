@@ -247,4 +247,59 @@ class AdminUsersAndAccountTest extends TestCase
         $admin->refresh();
         $this->assertTrue(Hash::check('NewSecurePass456!', $admin->password));
     }
+
+    public function test_password_update_returns_french_validation_messages_for_invalid_inputs(): void
+    {
+        $admin = User::factory()->admin()->create([
+            'password' => 'CurrentPass123!',
+        ]);
+        $client = User::factory()->create([
+            'password' => 'CurrentPass123!',
+        ]);
+
+        // Invalid current_password returns French message
+        $this->actingAs($admin)
+            ->put(route('admin.account.password'), [
+                'current_password' => 'WrongPassword!',
+                'password' => 'NewSecurePass456!',
+                'password_confirmation' => 'NewSecurePass456!',
+            ])
+            ->assertSessionHasErrors([
+                'current_password' => 'Le mot de passe actuel saisi est incorrect.',
+            ]);
+
+        // Mismatched password confirmation returns French message
+        $this->actingAs($admin)
+            ->put(route('admin.account.password'), [
+                'current_password' => 'CurrentPass123!',
+                'password' => 'NewSecurePass456!',
+                'password_confirmation' => 'DifferentPass789!',
+            ])
+            ->assertSessionHasErrors([
+                'password' => 'La confirmation du mot de passe ne correspond pas.',
+            ]);
+
+        // Short password returns French message
+        $this->actingAs($admin)
+            ->put(route('admin.account.password'), [
+                'current_password' => 'CurrentPass123!',
+                'password' => 'short',
+                'password_confirmation' => 'short',
+            ])
+            ->assertSessionHasErrors([
+                'password' => 'Le nouveau mot de passe doit contenir au moins 8 caractères.',
+            ]);
+
+        // Missing fields on /profil also return French messages
+        $this->actingAs($client)
+            ->put(route('profile.password'), [
+                'current_password' => '',
+                'password' => '',
+                'password_confirmation' => '',
+            ])
+            ->assertSessionHasErrors([
+                'current_password' => 'Le mot de passe actuel est obligatoire.',
+                'password' => 'Le nouveau mot de passe est obligatoire.',
+            ]);
+    }
 }

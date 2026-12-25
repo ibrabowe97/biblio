@@ -11,6 +11,7 @@ use App\Models\Document;
 use App\Models\Domain;
 use App\Models\License;
 use App\Models\Publisher;
+use App\Models\User;
 use App\Notifications\DocumentModeratedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,71 +77,35 @@ class DocumentModerationController extends Controller
     {
         Gate::authorize('moderate', $document);
 
-        if (! $document->status->canTransitionTo(DocumentStatus::Approved)) {
-            return redirect()
-                ->route('admin.documents.show', $document)
-                ->with('error', 'Ce document ne peut pas être approuvé depuis son statut actuel.');
-        }
-
-        $document->update([
-            'status' => DocumentStatus::Approved,
-            'moderation_note' => null,
-            'moderated_by' => $request->user()->id,
-            'moderated_at' => now(),
-        ]);
-
-        $document->loadMissing('user');
-        $document->user?->notify(new DocumentModeratedNotification($document));
-
-        return redirect()
-            ->route('admin.documents.show', $document)
-            ->with('status', 'Document approuvé et publié dans le catalogue public.');
+        return $this->transitionDocument(
+            $document,
+            DocumentStatus::Approved,
+            null,
+            $request->user(),
+            'Document approuvé et publié dans le catalogue public.',
+        );
     }
 
     public function reject(RejectDocumentRequest $request, Document $document): RedirectResponse
     {
-        if (! $document->status->canTransitionTo(DocumentStatus::Rejected)) {
-            return redirect()
-                ->route('admin.documents.show', $document)
-                ->with('error', 'Ce document ne peut pas être rejeté depuis son statut actuel.');
-        }
-
-        $document->update([
-            'status' => DocumentStatus::Rejected,
-            'moderation_note' => $request->string('moderation_note')->trim()->toString(),
-            'moderated_by' => $request->user()->id,
-            'moderated_at' => now(),
-        ]);
-
-        $document->loadMissing('user');
-        $document->user?->notify(new DocumentModeratedNotification($document));
-
-        return redirect()
-            ->route('admin.documents.show', $document)
-            ->with('status', 'Document rejeté. L’auteur a été notifié du motif.');
+        return $this->transitionDocument(
+            $document,
+            DocumentStatus::Rejected,
+            $request->string('moderation_note')->trim()->toString(),
+            $request->user(),
+            'Document rejeté. L’auteur a été notifié du motif.',
+        );
     }
 
     public function requestChanges(RequestChangesDocumentRequest $request, Document $document): RedirectResponse
     {
-        if (! $document->status->canTransitionTo(DocumentStatus::ChangesRequested)) {
-            return redirect()
-                ->route('admin.documents.show', $document)
-                ->with('error', 'Impossible de demander des modifications depuis le statut actuel du document.');
-        }
-
-        $document->update([
-            'status' => DocumentStatus::ChangesRequested,
-            'moderation_note' => $request->string('moderation_note')->trim()->toString(),
-            'moderated_by' => $request->user()->id,
-            'moderated_at' => now(),
-        ]);
-
-        $document->loadMissing('user');
-        $document->user?->notify(new DocumentModeratedNotification($document));
-
-        return redirect()
-            ->route('admin.documents.show', $document)
-            ->with('status', 'Demande de modifications envoyée à l’auteur.');
+        return $this->transitionDocument(
+            $document,
+            DocumentStatus::ChangesRequested,
+            $request->string('moderation_note')->trim()->toString(),
+            $request->user(),
+            'Demande de modifications envoyée à l’auteur.',
+        );
     }
 
     public function edit(Document $document): View
@@ -212,5 +177,40 @@ class DocumentModerationController extends Controller
         return redirect()
             ->route('admin.documents.index')
             ->with('status', 'Document supprimé définitivement.');
+    }
+
+    private function transitionDocument(
+        Document $document,
+        DocumentStatus $target,
+        ?string $note,
+        User $moderator,
+        string $flashMessage,
+    ): RedirectResponse {
+        if (! $document->status->canTransitionTo($target)) {
+            $errorMessage = match ($target) {
+                DocumentStatus::Approved => 'Ce document ne peut pas être approuvé depuis son statut actuel.',
+                DocumentStatus::Rejected => 'Ce document ne peut pas être rejeté depuis son statut actuel.',
+                DocumentStatus::ChangesRequested => 'Impossible de demander des modifications depuis le statut actuel du document.',
+                default => 'Transition de statut impossible depuis le statut actuel du document.',
+            };
+
+            return redirect()
+                ->route('admin.documents.show', $document)
+                ->with('error', $errorMessage);
+        }
+
+        $document->update([
+            'status' => $target,
+            'moderation_note' => $note,
+            'moderated_by' => $moderator->id,
+            'moderated_at' => now(),
+        ]);
+
+        $document->loadMissing('user');
+        $document->user?->notify(new DocumentModeratedNotification($document));
+
+        return redirect()
+            ->route('admin.documents.show', $document)
+            ->with('status', $flashMessage);
     }
 }
