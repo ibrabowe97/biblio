@@ -22,7 +22,10 @@ class AdminUpdateDocumentRequest extends FormRequest
      */
     public function rules(): array
     {
-        return array_merge($this->baseDocumentRules(), [
+        $routeDocument = $this->route('document');
+        $currentDocument = $routeDocument instanceof Document ? $routeDocument : null;
+
+        return array_merge($this->baseDocumentRules($currentDocument), [
             'approve_after_save' => ['nullable', 'boolean'],
         ]);
     }

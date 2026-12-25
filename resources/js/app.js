@@ -139,9 +139,17 @@ Alpine.data('smartSelect', (config) => ({
 
         const current = this.findById(this.selectedId);
         if (!current || current.label !== this.query) {
-            this.selectedId = '';
-            this.query = '';
-            this.invalidError = this.invalidMessage;
+            const exactMatch = this.options.find(
+                (option) => this.normalize(option.label) === this.normalize(this.query)
+            );
+
+            if (exactMatch) {
+                this.select(exactMatch);
+            } else {
+                this.selectedId = '';
+                this.query = '';
+                this.invalidError = this.invalidMessage;
+            }
         } else {
             this.invalidError = '';
         }

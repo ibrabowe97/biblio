@@ -19,31 +19,83 @@
 @endsection
 
 @section('content')
+    @php
+        $profileInitials = \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($user->name ?: $user->username, 0, 2));
+    @endphp
+
+    <!-- Carte d'identité Profil -->
+    <div class="mb-6 bg-white rounded-2xl border border-[#E2E8F0] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div class="flex items-start sm:items-center gap-4 min-w-0">
+            <div class="w-16 h-16 rounded-2xl bg-indigo-600 text-white text-xl font-bold flex items-center justify-center shadow-sm shadow-indigo-200 shrink-0">
+                {{ $profileInitials }}
+            </div>
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-xl font-bold text-slate-900 truncate">{{ $user->name }}</h2>
+                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                        Membre actif
+                    </span>
+                </div>
+                <p class="text-xs font-medium text-indigo-600 mt-1">{{ '@'.$user->username }}</p>
+                @if (filled($user->bio))
+                    <p class="text-sm text-slate-500 mt-1.5 max-w-2xl leading-relaxed">{{ $user->bio }}</p>
+                @endif
+            </div>
+        </div>
+    </div>
+
     <!-- Statistiques -->
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <p class="text-xs font-medium text-slate-500">Documents publiés</p>
-            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['documents_count'] }}</p>
+        <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5">
+            <div class="flex items-center justify-between text-slate-400 mb-2">
+                <span class="text-xs font-medium text-slate-500">Documents publiés</span>
+                <i data-lucide="file-text" class="w-4 h-4 text-indigo-500 shrink-0"></i>
+            </div>
+            <p class="text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['documents_count'] }}</p>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <p class="text-xs font-medium text-slate-500">Documents approuvés</p>
-            <p class="mt-2 text-2xl font-bold text-emerald-700">{{ $stats['approved_documents_count'] }}</p>
+        <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5">
+            <div class="flex items-center justify-between text-slate-400 mb-2">
+                <span class="text-xs font-medium text-slate-500">Documents approuvés</span>
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0"></i>
+            </div>
+            <p class="text-2xl font-bold text-emerald-700 tabular-nums">{{ $stats['approved_documents_count'] }}</p>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <p class="text-xs font-medium text-slate-500">Liste de lecture</p>
-            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['reading_list_count'] }}</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <p class="text-xs font-medium text-slate-500">Favoris</p>
-            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['favorites_count'] }}</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <p class="text-xs font-medium text-slate-500">Livres lus</p>
-            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['history_count'] }}</p>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5">
-            <p class="text-xs font-medium text-slate-500">Avis publiés</p>
-            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['reviews_count'] }}</p>
+        <a
+            href="{{ route('reading-list.index') }}"
+            class="block bg-white rounded-2xl border border-[#E2E8F0] p-5 hover:border-indigo-300 hover:shadow-xs transition-all group"
+        >
+            <div class="flex items-center justify-between text-slate-400 mb-2">
+                <span class="text-xs font-medium text-slate-500 group-hover:text-indigo-700 transition-colors">Liste de lecture</span>
+                <i data-lucide="bookmark" class="w-4 h-4 text-indigo-500 shrink-0"></i>
+            </div>
+            <p class="text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['reading_list_count'] }}</p>
+        </a>
+        <a
+            href="{{ route('favorites.index') }}"
+            class="block bg-white rounded-2xl border border-[#E2E8F0] p-5 hover:border-rose-300 hover:shadow-xs transition-all group"
+        >
+            <div class="flex items-center justify-between text-slate-400 mb-2">
+                <span class="text-xs font-medium text-slate-500 group-hover:text-rose-700 transition-colors">Favoris</span>
+                <i data-lucide="heart" class="w-4 h-4 text-rose-500 shrink-0"></i>
+            </div>
+            <p class="text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['favorites_count'] }}</p>
+        </a>
+        <a
+            href="{{ route('history.index') }}"
+            class="block bg-white rounded-2xl border border-[#E2E8F0] p-5 hover:border-indigo-300 hover:shadow-xs transition-all group"
+        >
+            <div class="flex items-center justify-between text-slate-400 mb-2">
+                <span class="text-xs font-medium text-slate-500 group-hover:text-indigo-700 transition-colors">Livres lus</span>
+                <i data-lucide="clock" class="w-4 h-4 text-indigo-500 shrink-0"></i>
+            </div>
+            <p class="text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['history_count'] }}</p>
+        </a>
+        <div class="bg-white rounded-2xl border border-[#E2E8F0] p-5">
+            <div class="flex items-center justify-between text-slate-400 mb-2">
+                <span class="text-xs font-medium text-slate-500">Avis publiés</span>
+                <i data-lucide="star" class="w-4 h-4 text-amber-500 shrink-0"></i>
+            </div>
+            <p class="text-2xl font-bold text-slate-900 tabular-nums">{{ $stats['reviews_count'] }}</p>
         </div>
     </div>
 

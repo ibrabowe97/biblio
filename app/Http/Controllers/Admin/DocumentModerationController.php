@@ -9,10 +9,10 @@ use App\Http\Requests\Admin\RejectDocumentRequest;
 use App\Http\Requests\Admin\RequestChangesDocumentRequest;
 use App\Models\Document;
 use App\Models\Domain;
-use App\Models\License;
 use App\Models\Publisher;
 use App\Models\User;
 use App\Notifications\DocumentModeratedNotification;
+use App\Support\ActiveReferences;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -22,14 +22,9 @@ class DocumentModerationController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = [
-            'status' => $request->query('status'),
-            'domain' => $request->query('domain'),
-            'publisher' => $request->query('publisher'),
-            'q' => $request->query('q'),
-        ];
+        $filters = ActiveReferences::sanitizeFilters($request, ['status', 'domain', 'publisher', 'q']);
 
-        $validStatus = DocumentStatus::tryFrom((string) ($filters['status'] ?? ''));
+        $validStatus = $filters['status'] !== null ? DocumentStatus::tryFrom($filters['status']) : null;
 
         $documents = Document::query()
             ->with(['domain', 'publisher', 'license', 'user', 'moderator'])
@@ -112,15 +107,23 @@ class DocumentModerationController extends Controller
     {
         Gate::authorize('update', $document);
 
-        $domains = Domain::active()->orderBy('name')->get();
-        $publishers = Publisher::active()->orderBy('name')->get();
-        $licenses = License::active()->orderBy('name')->get();
-
-        return view('admin.documents.edit', compact('document', 'domains', 'publishers', 'licenses'));
+        return view('admin.documents.edit', [
+            'document' => $document,
+            ...ActiveReferences::forAdminEdit($document),
+        ]);
     }
 
     public function update(AdminUpdateDocumentRequest $request, Document $document): RedirectResponse
     {
+        $approveAfterSave = $request->boolean('approve_after_save');
+        $shouldApprove = $approveAfterSave && $document->status !== DocumentStatus::Approved;
+
+        if ($shouldApprove && ! $document->status->canTransitionTo(DocumentStatus::Approved)) {
+            return redirect()
+                ->route('admin.documents.show', $document)
+                ->with('error', 'Ce document ne peut pas être approuvé depuis son statut actuel.');
+        }
+
         $data = $request->safe()->only([
             'title',
             'author',
@@ -137,30 +140,16 @@ class DocumentModerationController extends Controller
             $data['cover_path'] = $request->file('cover')->store('covers', 'public');
         }
 
-        $approveAfterSave = $request->boolean('approve_after_save');
-
-        if ($approveAfterSave) {
-            if ($document->status !== DocumentStatus::Approved && ! $document->status->canTransitionTo(DocumentStatus::Approved)) {
-                return redirect()
-                    ->route('admin.documents.show', $document)
-                    ->with('error', 'Ce document ne peut pas être approuvé depuis son statut actuel.');
-            }
-
-            $data['status'] = DocumentStatus::Approved;
-            $data['moderation_note'] = null;
-            $data['moderated_by'] = $request->user()->id;
-            $data['moderated_at'] = now();
-        }
-
         $document->update($data);
 
-        if ($approveAfterSave) {
-            $document->loadMissing('user');
-            $document->user?->notify(new DocumentModeratedNotification($document));
-
-            return redirect()
-                ->route('admin.documents.show', $document)
-                ->with('status', 'Document modifié et approuvé avec succès.');
+        if ($shouldApprove) {
+            return $this->transitionDocument(
+                $document,
+                DocumentStatus::Approved,
+                null,
+                $request->user(),
+                'Document modifié et approuvé avec succès.',
+            );
         }
 
         return redirect()

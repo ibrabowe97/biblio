@@ -6,11 +6,9 @@ use App\Enums\DocumentStatus;
 use App\Http\Requests\StoreDocumentRequest;
 use App\Http\Requests\UpdateDocumentRequest;
 use App\Models\Document;
-use App\Models\Domain;
-use App\Models\License;
-use App\Models\Publisher;
 use App\Models\User;
 use App\Notifications\DocumentSubmittedNotification;
+use App\Support\ActiveReferences;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,17 +24,12 @@ class DocumentController extends Controller
     {
         $user = $request->user();
         $canPublish = $user->canPublishDocuments();
-        $domains = Domain::active()->orderBy('name')->get();
-        $publishers = Publisher::active()->orderBy('name')->get();
-        $licenses = License::active()->orderBy('name')->get();
 
-        return view('documents.create', compact(
-            'user',
-            'canPublish',
-            'domains',
-            'publishers',
-            'licenses',
-        ));
+        return view('documents.create', [
+            'user' => $user,
+            'canPublish' => $canPublish,
+            ...ActiveReferences::activeLists(),
+        ]);
     }
 
     public function store(StoreDocumentRequest $request): RedirectResponse
@@ -101,11 +94,10 @@ class DocumentController extends Controller
     {
         Gate::authorize('update', $document);
 
-        $domains = Domain::active()->orderBy('name')->get();
-        $publishers = Publisher::active()->orderBy('name')->get();
-        $licenses = License::active()->orderBy('name')->get();
-
-        return view('documents.edit', compact('document', 'domains', 'publishers', 'licenses'));
+        return view('documents.edit', [
+            'document' => $document,
+            ...ActiveReferences::activeLists(),
+        ]);
     }
 
     public function update(UpdateDocumentRequest $request, Document $document): RedirectResponse

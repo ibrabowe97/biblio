@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Concerns;
 
+use App\Models\Document;
 use App\Rules\ActiveReferenceExists;
 
 trait DocumentValidationRules
@@ -9,14 +10,14 @@ trait DocumentValidationRules
     /**
      * @return array<string, mixed>
      */
-    protected function baseDocumentRules(): array
+    protected function baseDocumentRules(?Document $currentDocument = null): array
     {
         return [
             'title' => ['required', 'string', 'max:255'],
             'author' => ['required', 'string', 'max:255'],
-            'domain_id' => ['required', new ActiveReferenceExists('domains')],
-            'publisher_id' => ['required', new ActiveReferenceExists('publishers')],
-            'license_id' => ['required', new ActiveReferenceExists('licenses')],
+            'domain_id' => ['required', new ActiveReferenceExists('domains', $currentDocument?->domain_id)],
+            'publisher_id' => ['required', new ActiveReferenceExists('publishers', $currentDocument?->publisher_id)],
+            'license_id' => ['required', new ActiveReferenceExists('licenses', $currentDocument?->license_id)],
             'published_year' => ['required', 'integer', 'min:1450', 'max:'.((int) date('Y') + 1)],
             'description' => ['required', 'string', 'max:5000'],
             'cover' => ['nullable', 'image', 'max:4096'],

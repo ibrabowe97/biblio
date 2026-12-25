@@ -371,4 +371,70 @@ class FrontOfficeFlowTest extends TestCase
         Storage::disk('local')->assertMissing('pdfs/unique-file.pdf');
         Storage::disk('public')->assertMissing('covers/unique-cover.jpg');
     }
+
+    public function test_personal_space_pages_support_combined_search_and_reference_filters(): void
+    {
+        $user = User::factory()->create();
+        $domainMatch = Domain::factory()->create(['name' => 'Informatique', 'slug' => 'informatique']);
+        $domainOther = Domain::factory()->create(['name' => 'Histoire', 'slug' => 'histoire']);
+        $publisherMatch = Publisher::factory()->create(['name' => 'Presses Open', 'slug' => 'presses-open']);
+        $publisherOther = Publisher::factory()->create(['name' => 'Éditions Autre', 'slug' => 'editions-autre']);
+        $licenseMatch = License::factory()->create(['name' => 'CC Attribution 4.0', 'code' => 'CC-BY-4.0']);
+        $licenseOther = License::factory()->create(['name' => 'Domaine Public', 'code' => 'CC0-1.0']);
+
+        $matchingDoc = Document::factory()->approved()->create([
+            'domain_id' => $domainMatch->id,
+            'publisher_id' => $publisherMatch->id,
+            'license_id' => $licenseMatch->id,
+            'title' => 'Algorithmes Avancés en PHP',
+            'published_year' => 2025,
+        ]);
+
+        $otherDoc = Document::factory()->approved()->create([
+            'domain_id' => $domainOther->id,
+            'publisher_id' => $publisherOther->id,
+            'license_id' => $licenseOther->id,
+            'title' => 'Chroniques Médiévales',
+            'published_year' => 2020,
+        ]);
+
+        $user->readingList()->attach([$matchingDoc->id, $otherDoc->id]);
+        $user->favorites()->attach([$matchingDoc->id, $otherDoc->id]);
+
+        ReadingHistory::create([
+            'user_id' => $user->id,
+            'document_id' => $matchingDoc->id,
+            'current_page' => 4,
+            'total_pages' => 20,
+            'last_read_at' => now(),
+        ]);
+        ReadingHistory::create([
+            'user_id' => $user->id,
+            'document_id' => $otherDoc->id,
+            'current_page' => 2,
+            'total_pages' => 10,
+            'last_read_at' => now()->subDay(),
+        ]);
+
+        $queryParams = [
+            'q' => 'Algorithmes',
+            'domain' => $domainMatch->id,
+            'publisher' => $publisherMatch->id,
+            'license' => $licenseMatch->id,
+            'year' => 2025,
+        ];
+
+        foreach (['reading-list.index', 'favorites.index', 'history.index'] as $routeName) {
+            $response = $this->actingAs($user)->get(route($routeName, $queryParams));
+            $response->assertOk();
+            $response->assertSee($matchingDoc->title);
+            $response->assertDontSee($otherDoc->title);
+            $response->assertSee('action="'.route($routeName).'"', false);
+            $response->assertSee('id="filter-domain"', false);
+            $response->assertSee('id="filter-publisher"', false);
+            $response->assertSee('id="filter-license"', false);
+            $response->assertSee('id="filter-year"', false);
+            $response->assertSee('Réinitialiser');
+        }
+    }
 }

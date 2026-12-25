@@ -214,47 +214,63 @@ class Document extends Model
      */
     public function scopeFilter(Builder $query, array $filters): Builder
     {
-        return $query
-            ->when($filters['q'] ?? null, function (Builder $builder, mixed $search): void {
-                $term = trim((string) $search);
+        $search = $filters['q'] ?? null;
+        if (is_scalar($search)) {
+            $term = trim((string) $search);
 
-                if ($term === '') {
-                    return;
-                }
-
-                $builder->where(function (Builder $sub) use ($term): void {
+            if ($term !== '') {
+                $query->where(function (Builder $sub) use ($term): void {
                     $sub->where('title', 'like', "%{$term}%")
                         ->orWhere('author', 'like', "%{$term}%")
                         ->orWhere('description', 'like', "%{$term}%");
                 });
-            })
-            ->when($filters['domain'] ?? null, function (Builder $builder, mixed $domain): void {
-                $builder->whereHas('domain', function (Builder $sub) use ($domain): void {
-                    if (is_numeric($domain)) {
-                        $sub->where('id', (int) $domain)->orWhere('slug', (string) $domain);
-                    } else {
-                        $sub->where('slug', (string) $domain);
-                    }
-                });
-            })
-            ->when($filters['publisher'] ?? null, function (Builder $builder, mixed $publisher): void {
-                $builder->whereHas('publisher', function (Builder $sub) use ($publisher): void {
-                    if (is_numeric($publisher)) {
-                        $sub->where('id', (int) $publisher)->orWhere('slug', (string) $publisher);
-                    } else {
-                        $sub->where('slug', (string) $publisher);
-                    }
-                });
-            })
-            ->when($filters['license'] ?? null, function (Builder $builder, mixed $license): void {
-                $builder->whereHas('license', function (Builder $sub) use ($license): void {
-                    if (is_numeric($license)) {
-                        $sub->where('id', (int) $license)->orWhere('code', (string) $license);
-                    } else {
-                        $sub->where('code', (string) $license);
-                    }
-                });
-            })
-            ->when($filters['year'] ?? null, fn (Builder $builder, mixed $year) => $builder->where('published_year', (int) $year));
+            }
+        }
+
+        $domain = $filters['domain'] ?? null;
+        if (is_scalar($domain) && trim((string) $domain) !== '') {
+            $domainValue = trim((string) $domain);
+
+            $query->whereHas('domain', function (Builder $sub) use ($domainValue): void {
+                if (is_numeric($domainValue)) {
+                    $sub->where('id', (int) $domainValue)->orWhere('slug', $domainValue);
+                } else {
+                    $sub->where('slug', $domainValue);
+                }
+            });
+        }
+
+        $publisher = $filters['publisher'] ?? null;
+        if (is_scalar($publisher) && trim((string) $publisher) !== '') {
+            $publisherValue = trim((string) $publisher);
+
+            $query->whereHas('publisher', function (Builder $sub) use ($publisherValue): void {
+                if (is_numeric($publisherValue)) {
+                    $sub->where('id', (int) $publisherValue)->orWhere('slug', $publisherValue);
+                } else {
+                    $sub->where('slug', $publisherValue);
+                }
+            });
+        }
+
+        $license = $filters['license'] ?? null;
+        if (is_scalar($license) && trim((string) $license) !== '') {
+            $licenseValue = trim((string) $license);
+
+            $query->whereHas('license', function (Builder $sub) use ($licenseValue): void {
+                if (is_numeric($licenseValue)) {
+                    $sub->where('id', (int) $licenseValue)->orWhere('code', $licenseValue);
+                } else {
+                    $sub->where('code', $licenseValue);
+                }
+            });
+        }
+
+        $year = $filters['year'] ?? null;
+        if (is_scalar($year) && is_numeric($year)) {
+            $query->where('published_year', (int) $year);
+        }
+
+        return $query;
     }
 }

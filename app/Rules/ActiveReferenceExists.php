@@ -18,8 +18,10 @@ class ActiveReferenceExists implements ValidationRule
         'licenses' => 'La licence sélectionnée est invalide ou inactive.',
     ];
 
-    public function __construct(private readonly string $table)
-    {
+    public function __construct(
+        private readonly string $table,
+        private readonly ?int $allowedCurrentId = null,
+    ) {
         if (! array_key_exists($table, self::ALLOWED_TABLES)) {
             throw new InvalidArgumentException("Table de référence non prise en charge : {$table}.");
         }
@@ -37,12 +39,14 @@ class ActiveReferenceExists implements ValidationRule
             return;
         }
 
-        $exists = DB::table($this->table)
-            ->where('id', (int) $value)
-            ->where('is_active', true)
-            ->exists();
+        $id = (int) $value;
+        $query = DB::table($this->table)->where('id', $id);
 
-        if (! $exists) {
+        if ($this->allowedCurrentId === null || $id !== $this->allowedCurrentId) {
+            $query->where('is_active', true);
+        }
+
+        if (! $query->exists()) {
             $fail(self::ALLOWED_TABLES[$this->table]);
         }
     }

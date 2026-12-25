@@ -9,7 +9,6 @@ use App\Http\Requests\Admin\StoreAdminUserRequest;
 use App\Http\Requests\Admin\SuspendUserRequest;
 use App\Http\Requests\Admin\UpdateAdminUserRequest;
 use App\Models\User;
-use App\Notifications\AccountStatusChangedNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -85,15 +84,7 @@ class AdminUserController extends Controller
     {
         Gate::authorize('suspend', $admin);
 
-        $reason = $request->string('reason')->trim()->toString();
-
-        $admin->update([
-            'status' => UserStatus::Suspended,
-            'status_reason' => $reason,
-            'suspended_at' => now(),
-        ]);
-
-        $admin->notify(new AccountStatusChangedNotification(UserStatus::Suspended, $reason));
+        $admin->suspend($request->string('reason')->trim()->toString());
 
         return redirect()
             ->route('admin.admins.index')
@@ -105,14 +96,7 @@ class AdminUserController extends Controller
         abort_unless($admin->isAdmin(), 404);
         Gate::authorize('update', $admin);
 
-        $admin->update([
-            'status' => UserStatus::Active,
-            'status_reason' => null,
-            'suspended_at' => null,
-            'archived_at' => null,
-        ]);
-
-        $admin->notify(new AccountStatusChangedNotification(UserStatus::Active));
+        $admin->reactivate();
 
         return redirect()
             ->route('admin.admins.index')

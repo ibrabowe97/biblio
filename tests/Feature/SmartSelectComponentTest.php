@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -174,5 +175,72 @@ class SmartSelectComponentTest extends TestCase
                 'Raw <select> found in '.$relative,
             );
         }
+    }
+
+    public function test_smart_select_validate_on_leave_resolves_exact_typed_match_and_rejects_unmatched_text(): void
+    {
+        $appJsPath = resource_path('js/app.js');
+        $script = <<<'JS'
+const fs = require('node:fs');
+const src = fs.readFileSync(process.argv[1], 'utf8');
+const match = src.match(/Alpine\.data\('smartSelect',\s*(\(config\)\s*=>\s*\(\{[\s\S]*?\}\))\);/);
+if (!match) {
+    console.error('smartSelect component not found');
+    process.exit(1);
+}
+const factory = eval(match[1]);
+
+const options = [
+    { id: '1', label: 'Éditions Gallimard' },
+    { id: '2', label: 'Dunod' },
+];
+
+// 1. Exact typed label match (case & accent insensitive) on blur selects the option
+const compMatch = factory({ options, selectedId: '', allowEmpty: true });
+compMatch.init();
+compMatch.query = 'editions gallimard';
+compMatch.onInput();
+compMatch.validateOnLeave();
+
+// 2. Non-matching free text on blur clears selection and sets invalidError
+const compInvalid = factory({ options, selectedId: '', allowEmpty: true });
+compInvalid.init();
+compInvalid.query = 'Éditeur Inventé';
+compInvalid.onInput();
+compInvalid.validateOnLeave();
+
+console.log(JSON.stringify({
+    exactMatch: {
+        selectedId: compMatch.selectedId,
+        query: compMatch.query,
+        invalidError: compMatch.invalidError,
+        open: compMatch.open,
+    },
+    invalidText: {
+        selectedId: compInvalid.selectedId,
+        query: compInvalid.query,
+        invalidError: compInvalid.invalidError,
+        open: compInvalid.open,
+    },
+}));
+JS;
+
+        $result = Process::run(['node', '-e', $script, $appJsPath]);
+        $this->assertTrue($result->successful(), $result->errorOutput());
+
+        $output = json_decode($result->output(), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame('1', $output['exactMatch']['selectedId']);
+        $this->assertSame('Éditions Gallimard', $output['exactMatch']['query']);
+        $this->assertSame('', $output['exactMatch']['invalidError']);
+        $this->assertFalse($output['exactMatch']['open']);
+
+        $this->assertSame('', $output['invalidText']['selectedId']);
+        $this->assertSame('', $output['invalidText']['query']);
+        $this->assertSame(
+            'Aucune correspondance trouvée : veuillez sélectionner une valeur dans la liste.',
+            $output['invalidText']['invalidError']
+        );
+        $this->assertFalse($output['invalidText']['open']);
     }
 }

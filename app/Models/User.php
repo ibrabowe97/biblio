@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
+use App\Notifications\AccountStatusChangedNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -89,6 +90,44 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         $this->update($data);
+    }
+
+    public function suspend(string $reason): void
+    {
+        $trimmedReason = trim($reason);
+
+        $this->update([
+            'status' => UserStatus::Suspended,
+            'status_reason' => $trimmedReason,
+            'suspended_at' => now(),
+        ]);
+
+        $this->notify(new AccountStatusChangedNotification(UserStatus::Suspended, $trimmedReason));
+    }
+
+    public function reactivate(): void
+    {
+        $this->update([
+            'status' => UserStatus::Active,
+            'status_reason' => null,
+            'suspended_at' => null,
+            'archived_at' => null,
+        ]);
+
+        $this->notify(new AccountStatusChangedNotification(UserStatus::Active));
+    }
+
+    public function archive(string $reason): void
+    {
+        $trimmedReason = trim($reason);
+
+        $this->update([
+            'status' => UserStatus::Archived,
+            'status_reason' => $trimmedReason,
+            'archived_at' => now(),
+        ]);
+
+        $this->notify(new AccountStatusChangedNotification(UserStatus::Archived, $trimmedReason));
     }
 
     public function isAdmin(): bool

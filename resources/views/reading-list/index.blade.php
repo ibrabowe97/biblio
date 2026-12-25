@@ -3,6 +3,18 @@
 @section('title', 'Ma liste de lecture — BiblioHub')
 @section('page_title', 'Ma liste de lecture')
 
+@section('topbar_extra')
+    <x-catalog-filters
+        :action="route('reading-list.index')"
+        :filters="$filters"
+        :selected-filters="$selectedFilters"
+        :domains="$domains"
+        :publishers="$publishers"
+        :licenses="$licenses"
+        :years="$years"
+    />
+@endsection
+
 @section('content')
     @if ($documents->isEmpty())
         <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">

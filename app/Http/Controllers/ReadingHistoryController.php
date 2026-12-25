@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateReadingProgressRequest;
 use App\Models\Document;
 use App\Models\ReadingHistory;
+use App\Support\ActiveReferences;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -15,15 +16,24 @@ class ReadingHistoryController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+        $yearsQuery = Document::query()
+            ->visibleTo($user)
+            ->whereHas('readingHistories', fn ($query) => $query->where('user_id', $user->id));
+
+        $filterData = ActiveReferences::filterData($request, $yearsQuery);
 
         $histories = $user
             ->readingHistories()
-            ->whereHas('document', fn ($query) => $query->visibleTo($user))
+            ->whereHas('document', fn ($query) => $query->visibleTo($user)->filter($filterData['filters']))
             ->with(['document.domain', 'document.publisher', 'document.user'])
             ->orderByDesc('last_read_at')
-            ->paginate(12);
+            ->paginate(12)
+            ->withQueryString();
 
-        return view('history.index', compact('histories'));
+        return view('history.index', [
+            'histories' => $histories,
+            ...$filterData,
+        ]);
     }
 
     public function store(UpdateReadingProgressRequest $request, Document $document): JsonResponse

@@ -90,4 +90,50 @@ class ActiveReferenceExistsTest extends TestCase
 
         new ActiveReferenceExists('users');
     }
+
+    public function test_inactive_reference_passes_when_matching_allowed_current_id(): void
+    {
+        $inactiveDomain = Domain::factory()->inactive()->create();
+        $inactivePublisher = Publisher::factory()->inactive()->create();
+        $inactiveLicense = License::factory()->inactive()->create();
+
+        $validator = Validator::make(
+            [
+                'domain_id' => $inactiveDomain->id,
+                'publisher_id' => (string) $inactivePublisher->id,
+                'license_id' => $inactiveLicense->id,
+            ],
+            [
+                'domain_id' => [new ActiveReferenceExists('domains', $inactiveDomain->id)],
+                'publisher_id' => [new ActiveReferenceExists('publishers', $inactivePublisher->id)],
+                'license_id' => [new ActiveReferenceExists('licenses', $inactiveLicense->id)],
+            ]
+        );
+
+        $this->assertFalse($validator->fails());
+    }
+
+    public function test_different_inactive_reference_is_still_rejected_when_allowed_current_id_is_set(): void
+    {
+        $currentInactiveDomain = Domain::factory()->inactive()->create();
+        $otherInactiveDomain = Domain::factory()->inactive()->create();
+
+        $validator = Validator::make(
+            ['domain_id' => $otherInactiveDomain->id],
+            ['domain_id' => [new ActiveReferenceExists('domains', $currentInactiveDomain->id)]]
+        );
+
+        $this->assertTrue($validator->fails());
+        $this->assertTrue($validator->errors()->has('domain_id'));
+    }
+
+    public function test_non_existent_id_is_rejected_even_if_it_matches_allowed_current_id(): void
+    {
+        $validator = Validator::make(
+            ['domain_id' => 999999],
+            ['domain_id' => [new ActiveReferenceExists('domains', 999999)]]
+        );
+
+        $this->assertTrue($validator->fails());
+    }
 }

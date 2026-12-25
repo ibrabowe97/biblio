@@ -189,51 +189,10 @@
 
         <!-- Colonne droite : Aperçu PDF.js embarqué -->
         <div class="xl:col-span-7">
-            <div
-                id="pdf-reader-root"
-                data-pdf-url="{{ $pdfUrl }}"
-                data-progress-url=""
-                data-initial-page="1"
-                data-theme="light"
-                class="bg-white rounded-2xl border border-slate-200 overflow-hidden"
-            >
-                <div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-2">
-                        <button type="button" id="pdf-prev" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100">
-                            Précédent
-                        </button>
-                        <span class="text-xs text-slate-600">
-                            Page
-                            <input
-                                id="pdf-page-input"
-                                type="number"
-                                min="1"
-                                value="1"
-                                aria-label="Numéro de page"
-                                class="w-14 mx-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center text-xs"
-                            >
-                            / <span id="pdf-page-count">-</span>
-                        </span>
-                        <button type="button" id="pdf-next" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100">
-                            Suivant
-                        </button>
-                    </div>
-
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" id="pdf-zoom-out" aria-label="Zoom arrière" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100">-</button>
-                        <span id="pdf-zoom-label" class="text-xs font-semibold text-slate-600 w-11 text-center">120%</span>
-                        <button type="button" id="pdf-zoom-in" aria-label="Zoom avant" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100">+</button>
-                        <button type="button" id="pdf-fullscreen" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100">
-                            Plein écran
-                        </button>
-                    </div>
-                </div>
-
-                <div id="pdf-stage" class="reader-light p-5 flex flex-col items-center justify-center overflow-auto min-h-[65vh]">
-                    <p id="pdf-status" class="text-sm text-slate-500 mb-3">Chargement de l'aperçu PDF…</p>
-                    <canvas id="pdf-canvas" class="shadow-md bg-white max-w-full"></canvas>
-                </div>
-            </div>
+            <x-pdf-reader
+                :pdf-url="$pdfUrl"
+                :compact="true"
+            />
         </div>
     </div>
 @endsection

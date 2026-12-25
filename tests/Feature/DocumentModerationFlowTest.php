@@ -379,4 +379,115 @@ class DocumentModerationFlowTest extends TestCase
         Storage::disk('local')->assertMissing($pdfPath);
         Storage::disk('public')->assertMissing($coverPath);
     }
+
+    public function test_admin_can_edit_and_approve_document_linked_to_deactivated_references_while_rejecting_other_inactive_references(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $author = User::factory()->create();
+
+        $linkedDomain = Domain::factory()->create(['name' => 'Domaine Archivé Lié']);
+        $linkedPublisher = Publisher::factory()->create(['name' => 'Éditeur Archivé Lié']);
+        $linkedLicense = License::factory()->create(['name' => 'Licence Archivée Liée', 'code' => 'OLD-LIC']);
+
+        $otherInactiveDomain = Domain::factory()->inactive()->create(['name' => 'Autre Domaine Inactif']);
+        Domain::factory()->create(['name' => 'Domaine Actif']);
+        Publisher::factory()->create(['name' => 'Éditeur Actif']);
+        License::factory()->create(['name' => 'Licence Active', 'code' => 'ACT-LIC']);
+
+        $document = Document::factory()->pending()->for($author)->create([
+            'title' => 'Document Ancien Référentiel',
+            'author' => 'Auteur Test',
+            'domain_id' => $linkedDomain->id,
+            'publisher_id' => $linkedPublisher->id,
+            'license_id' => $linkedLicense->id,
+            'published_year' => 2024,
+            'description' => 'Description initiale.',
+        ]);
+
+        // Deactivate all 3 linked references after submission
+        $linkedDomain->update(['is_active' => false]);
+        $linkedPublisher->update(['is_active' => false]);
+        $linkedLicense->update(['is_active' => false]);
+
+        // Admin edit form shows deactivated linked references pre-selected
+        $editHtml = $this->actingAs($admin)
+            ->get(route('admin.documents.edit', $document))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('Domaine Archivé Lié', $editHtml);
+        $this->assertStringContainsString('Éditeur Archivé Lié', $editHtml);
+        $this->assertStringContainsString('Licence Archivée Liée (OLD-LIC)', $editHtml);
+        $this->assertStringNotContainsString('Autre Domaine Inactif', $editHtml);
+
+        // Switching to a DIFFERENT inactive domain is still rejected
+        $this->actingAs($admin)
+            ->from(route('admin.documents.edit', $document))
+            ->put(route('admin.documents.update', $document), [
+                'title' => 'Document Ancien Référentiel',
+                'author' => 'Auteur Test',
+                'domain_id' => $otherInactiveDomain->id,
+                'publisher_id' => $linkedPublisher->id,
+                'license_id' => $linkedLicense->id,
+                'published_year' => 2024,
+                'description' => 'Description corrigée.',
+            ])
+            ->assertRedirect(route('admin.documents.edit', $document))
+            ->assertSessionHasErrors('domain_id');
+
+        // Keeping the currently linked deactivated references passes validation and approves
+        $this->actingAs($admin)
+            ->put(route('admin.documents.update', $document), [
+                'title' => 'Document Ancien Référentiel Validé',
+                'author' => 'Auteur Test',
+                'domain_id' => $linkedDomain->id,
+                'publisher_id' => $linkedPublisher->id,
+                'license_id' => $linkedLicense->id,
+                'published_year' => 2024,
+                'description' => 'Description corrigée et approuvée.',
+                'approve_after_save' => '1',
+            ])
+            ->assertRedirect(route('admin.documents.show', $document));
+
+        $document->refresh();
+        $this->assertSame('Document Ancien Référentiel Validé', $document->title);
+        $this->assertSame($linkedDomain->id, $document->domain_id);
+        $this->assertSame($linkedPublisher->id, $document->publisher_id);
+        $this->assertSame($linkedLicense->id, $document->license_id);
+        $this->assertSame(DocumentStatus::Approved, $document->status);
+    }
+
+    public function test_admin_updating_already_approved_document_with_approve_after_save_updates_metadata_without_duplicate_notification(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $author = User::factory()->create();
+        $domain = Domain::factory()->create();
+        $publisher = Publisher::factory()->create();
+        $license = License::factory()->create();
+
+        $document = Document::factory()->approved()->for($author)->create([
+            'title' => 'Document Déjà Publié',
+            'domain_id' => $domain->id,
+            'publisher_id' => $publisher->id,
+            'license_id' => $license->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.documents.update', $document), [
+                'title' => 'Document Déjà Publié — Corrigé',
+                'author' => $document->author,
+                'domain_id' => $domain->id,
+                'publisher_id' => $publisher->id,
+                'license_id' => $license->id,
+                'published_year' => $document->published_year,
+                'description' => 'Coquille corrigée.',
+                'approve_after_save' => '1',
+            ])
+            ->assertRedirect(route('admin.documents.show', $document));
+
+        $document->refresh();
+        $this->assertSame('Document Déjà Publié — Corrigé', $document->title);
+        $this->assertSame(DocumentStatus::Approved, $document->status);
+        $this->assertSame(0, $author->notifications()->count());
+    }
 }

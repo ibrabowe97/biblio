@@ -6,9 +6,11 @@ use App\Models\Document;
 use App\Models\Domain;
 use App\Models\License;
 use App\Models\Publisher;
+use App\Models\ReadingHistory;
 use App\Models\Review;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -271,5 +273,110 @@ class UiPolishAndConfirmModalsTest extends TestCase
         $this->assertStringContainsString('data-confirm-modal="modal-sidebar-logout"', $sidebarFooter);
         $this->assertStringContainsString('Déconnexion', $sidebarFooter);
         $this->assertStringNotContainsString('Mode visiteur', $sidebar);
+    }
+
+    public function test_profile_identity_header_clickable_stats_history_cards_and_personal_filter_bars_match_prototype(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Awa Diallo',
+            'username' => 'awa_diallo',
+            'bio' => 'Chercheuse passionnée de sciences ouvertes.',
+        ]);
+        $domain = Domain::factory()->create(['name' => 'Sciences', 'slug' => 'sciences']);
+        $publisher = Publisher::factory()->create(['name' => 'Presses Libres']);
+        $license = License::factory()->create(['name' => 'CC BY 4.0', 'code' => 'CC-BY-4.0']);
+
+        $document = Document::factory()->approved()->create([
+            'domain_id' => $domain->id,
+            'publisher_id' => $publisher->id,
+            'license_id' => $license->id,
+            'title' => 'Biologie Cellulaire Ouverte',
+            'author' => 'Dr. Fatou Sow',
+            'published_year' => 2025,
+            'cover_path' => null,
+        ]);
+
+        $user->readingList()->attach($document->id);
+        $user->favorites()->attach($document->id);
+        $history = ReadingHistory::create([
+            'user_id' => $user->id,
+            'document_id' => $document->id,
+            'current_page' => 7,
+            'total_pages' => 20,
+            'last_read_at' => now()->subHours(2),
+        ]);
+
+        // 1. Profile identity header card & clickable stat links
+        $profileHtml = $this->actingAs($user)
+            ->get(route('profile.show'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('AW', $profileHtml);
+        $this->assertStringContainsString('Awa Diallo', $profileHtml);
+        $this->assertStringContainsString('@awa_diallo', $profileHtml);
+        $this->assertStringContainsString('Membre actif', $profileHtml);
+        $this->assertStringContainsString('Chercheuse passionnée de sciences ouvertes.', $profileHtml);
+
+        $this->assertMatchesRegularExpression('/<a[^>]*href="'.preg_quote(route('reading-list.index'), '/').'"[^>]*>.*?Liste de lecture.*?<\/a>/s', $profileHtml);
+        $this->assertMatchesRegularExpression('/<a[^>]*href="'.preg_quote(route('favorites.index'), '/').'"[^>]*>.*?Favoris.*?<\/a>/s', $profileHtml);
+        $this->assertMatchesRegularExpression('/<a[^>]*href="'.preg_quote(route('history.index'), '/').'"[^>]*>.*?Livres lus.*?<\/a>/s', $profileHtml);
+
+        // 2. History prototype layout: thumbnail, domain badge, relative timestamp, Page X sur Y, %, Reprendre + Fiche
+        $historyHtml = $this->actingAs($user)
+            ->get(route('history.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('book-spine', $historyHtml);
+        $this->assertStringContainsString('from-emerald-600 via-teal-700 to-slate-900', $historyHtml);
+        $this->assertStringContainsString('data-lucide="clock"', $historyHtml);
+        $this->assertStringContainsString($history->last_read_at->diffForHumans(), $historyHtml);
+        $this->assertStringContainsString('Page 7 sur 20', $historyHtml);
+        $this->assertStringContainsString('35%', $historyHtml);
+        $this->assertStringContainsString('Reprendre à la page 7', $historyHtml);
+        $this->assertMatchesRegularExpression('/<a[^>]*href="'.preg_quote(route('documents.show', $document), '/').'"[^>]*>\s*Fiche\s*<\/a>/s', $historyHtml);
+
+        // 3. Personal-space filter bars present on reading-list, favorites, and history
+        foreach (['reading-list.index', 'favorites.index', 'history.index'] as $routeName) {
+            $html = $this->actingAs($user)->get(route($routeName))->assertOk()->getContent();
+            $this->assertStringContainsString('action="'.route($routeName).'"', $html);
+            $this->assertStringContainsString('id="filter-domain"', $html);
+            $this->assertStringContainsString('id="filter-publisher"', $html);
+            $this->assertStringContainsString('id="filter-license"', $html);
+            $this->assertStringContainsString('id="filter-year"', $html);
+            $this->assertStringContainsString('Réinitialiser', $html);
+        }
+    }
+
+    public function test_reusable_pdf_reader_component_supports_full_and_compact_modes_across_front_and_back_office(): void
+    {
+        $fullHtml = Blade::render(
+            '<x-pdf-reader pdf-url="/signed.pdf" progress-url="/history/1" :initial-page="4" :show-themes="true" :compact="false" />'
+        );
+
+        $this->assertStringContainsString('id="pdf-reader-root"', $fullHtml);
+        $this->assertStringContainsString('data-pdf-url="/signed.pdf"', $fullHtml);
+        $this->assertStringContainsString('data-progress-url="/history/1"', $fullHtml);
+        $this->assertStringContainsString('data-initial-page="4"', $fullHtml);
+        $this->assertStringContainsString('data-reader-theme="light"', $fullHtml);
+        $this->assertStringContainsString('data-reader-theme="sepia"', $fullHtml);
+        $this->assertStringContainsString('data-reader-theme="dark"', $fullHtml);
+        $this->assertStringContainsString('min-h-[70vh]', $fullHtml);
+
+        $compactHtml = Blade::render(
+            '<x-pdf-reader pdf-url="/admin-preview.pdf" :compact="true" />'
+        );
+
+        $this->assertStringContainsString('id="pdf-reader-root"', $compactHtml);
+        $this->assertStringContainsString('data-pdf-url="/admin-preview.pdf"', $compactHtml);
+        $this->assertStringContainsString('data-progress-url=""', $compactHtml);
+        $this->assertStringContainsString('data-initial-page="1"', $compactHtml);
+        $this->assertStringNotContainsString('data-reader-theme="sepia"', $compactHtml);
+        $this->assertStringContainsString('min-h-[65vh]', $compactHtml);
+
+        // Both templates reuse <x-pdf-reader instead of duplicating #pdf-reader-root markup
+        $this->assertStringContainsString('<x-pdf-reader', File::get(resource_path('views/documents/read.blade.php')));
+        $this->assertStringContainsString('<x-pdf-reader', File::get(resource_path('views/admin/documents/show.blade.php')));
     }
 }
