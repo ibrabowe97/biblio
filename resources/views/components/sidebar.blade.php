@@ -52,47 +52,47 @@
             </span>
         </a>
 
-        <p class="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Mon espace</p>
-        <a
-            href="{{ route('reading-list.index') }}"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('reading-list.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
-        >
-            <span class="flex items-center gap-3">
-                <i data-lucide="bookmark" class="w-4 h-4"></i>
-                Ma liste de lecture
-            </span>
-            <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">
-                {{ $counts['reading_list'] ?? 0 }}
-            </span>
-        </a>
-
-        <a
-            href="{{ route('favorites.index') }}"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('favorites.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
-        >
-            <span class="flex items-center gap-3">
-                <i data-lucide="heart" class="w-4 h-4"></i>
-                Mes favoris
-            </span>
-            <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">
-                {{ $counts['favorites'] ?? 0 }}
-            </span>
-        </a>
-
-        <a
-            href="{{ route('history.index') }}"
-            class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('history.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
-        >
-            <span class="flex items-center gap-3">
-                <i data-lucide="clock" class="w-4 h-4"></i>
-                Historique de lecture
-            </span>
-            <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">
-                {{ $counts['history'] ?? 0 }}
-            </span>
-        </a>
-
         @auth
+            <p class="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Mon espace</p>
+            <a
+                href="{{ route('reading-list.index') }}"
+                class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('reading-list.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+            >
+                <span class="flex items-center gap-3">
+                    <i data-lucide="bookmark" class="w-4 h-4"></i>
+                    Ma liste de lecture
+                </span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">
+                    {{ $counts['reading_list'] ?? 0 }}
+                </span>
+            </a>
+
+            <a
+                href="{{ route('favorites.index') }}"
+                class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('favorites.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+            >
+                <span class="flex items-center gap-3">
+                    <i data-lucide="heart" class="w-4 h-4"></i>
+                    Mes favoris
+                </span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">
+                    {{ $counts['favorites'] ?? 0 }}
+                </span>
+            </a>
+
+            <a
+                href="{{ route('history.index') }}"
+                class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('history.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+            >
+                <span class="flex items-center gap-3">
+                    <i data-lucide="clock" class="w-4 h-4"></i>
+                    Historique de lecture
+                </span>
+                <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">
+                    {{ $counts['history'] ?? 0 }}
+                </span>
+            </a>
+
             <a
                 href="{{ route('notifications.index') }}"
                 class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors {{ request()->routeIs('notifications.*') ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"

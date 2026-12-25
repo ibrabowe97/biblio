@@ -240,6 +240,51 @@ class UiPolishAndConfirmModalsTest extends TestCase
         $this->assertStringContainsString('Inscription', $header);
     }
 
+    public function test_guest_sidebar_hides_mon_espace_section_until_authenticated(): void
+    {
+        $guestHtml = $this->get('/')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertSame(1, preg_match('/<aside\b[^>]*>(.*?)<\/aside>/s', $guestHtml, $guestSidebarMatches));
+        $guestSidebar = $guestSidebarMatches[1];
+
+        // Guest sidebar must still show public exploration links
+        $this->assertStringContainsString('Explorer', $guestSidebar);
+        $this->assertStringContainsString('Catalogue public', $guestSidebar);
+
+        // Guest sidebar must hide the entire "Mon espace" section and its personal routes
+        $this->assertStringNotContainsString('Mon espace', $guestSidebar);
+        $this->assertStringNotContainsString('Ma liste de lecture', $guestSidebar);
+        $this->assertStringNotContainsString('Mes favoris', $guestSidebar);
+        $this->assertStringNotContainsString('Historique de lecture', $guestSidebar);
+        $this->assertStringNotContainsString('Notifications', $guestSidebar);
+        $this->assertStringNotContainsString(route('reading-list.index'), $guestSidebar);
+        $this->assertStringNotContainsString(route('favorites.index'), $guestSidebar);
+        $this->assertStringNotContainsString(route('history.index'), $guestSidebar);
+        $this->assertStringNotContainsString(route('notifications.index'), $guestSidebar);
+
+        // Authenticated user sidebar must show the full "Mon espace" section and its routes
+        $user = User::factory()->create();
+        $authHtml = $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertSame(1, preg_match('/<aside\b[^>]*>(.*?)<\/aside>/s', $authHtml, $authSidebarMatches));
+        $authSidebar = $authSidebarMatches[1];
+
+        $this->assertStringContainsString('Mon espace', $authSidebar);
+        $this->assertStringContainsString('Ma liste de lecture', $authSidebar);
+        $this->assertStringContainsString('Mes favoris', $authSidebar);
+        $this->assertStringContainsString('Historique de lecture', $authSidebar);
+        $this->assertStringContainsString('Notifications', $authSidebar);
+        $this->assertStringContainsString(route('reading-list.index'), $authSidebar);
+        $this->assertStringContainsString(route('favorites.index'), $authSidebar);
+        $this->assertStringContainsString(route('history.index'), $authSidebar);
+        $this->assertStringContainsString(route('notifications.index'), $authSidebar);
+    }
+
     public function test_authenticated_navigation_places_profile_and_logout_at_bottom_left_without_header_auth_buttons(): void
     {
         $user = User::factory()->create(['name' => 'Awa Diallo', 'username' => 'awa_diallo']);
