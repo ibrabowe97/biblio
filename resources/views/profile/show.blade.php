@@ -1,0 +1,132 @@
+@extends('layouts.app')
+
+@section('title', 'Mon profil — BiblioHub')
+@section('page_title', 'Mon profil')
+
+@section('topbar_actions')
+    <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>Déconnexion</span>
+        </button>
+    </form>
+@endsection
+
+@section('content')
+    <!-- Statistiques -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <p class="text-xs font-medium text-slate-500">Documents publiés</p>
+            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['documents_count'] }}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <p class="text-xs font-medium text-slate-500">Livres lus</p>
+            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['history_count'] }}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <p class="text-xs font-medium text-slate-500">Favoris</p>
+            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['favorites_count'] }}</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <p class="text-xs font-medium text-slate-500">Liste de lecture</p>
+            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $stats['reading_list_count'] }}</p>
+        </div>
+    </div>
+
+    <!-- Formulaires Profil & Mot de passe -->
+    <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6">
+            <h2 class="text-base font-bold text-slate-900">Informations du profil</h2>
+            <form method="POST" action="{{ route('profile.update') }}" class="mt-4 space-y-4">
+                @csrf
+                @method('PUT')
+
+                <div>
+                    <label for="name" class="block text-sm font-medium text-slate-700">Nom complet</label>
+                    <input id="name" name="name" type="text" value="{{ old('name', $user->name) }}" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                </div>
+
+                <div>
+                    <label for="username" class="block text-sm font-medium text-slate-700">Nom d'utilisateur</label>
+                    <input id="username" name="username" type="text" value="{{ old('username', $user->username) }}" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                </div>
+
+                <div>
+                    <label for="bio" class="block text-sm font-medium text-slate-700">Biographie</label>
+                    <textarea id="bio" name="bio" rows="3" class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">{{ old('bio', $user->bio) }}</textarea>
+                </div>
+
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
+                    Mettre à jour le profil
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6">
+            <h2 class="text-base font-bold text-slate-900">Changer le mot de passe</h2>
+            <form method="POST" action="{{ route('profile.password') }}" class="mt-4 space-y-4">
+                @csrf
+                @method('PUT')
+
+                <div>
+                    <label for="current_password" class="block text-sm font-medium text-slate-700">Mot de passe actuel</label>
+                    <input id="current_password" name="current_password" type="password" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                </div>
+
+                <div>
+                    <label for="password" class="block text-sm font-medium text-slate-700">Nouveau mot de passe</label>
+                    <input id="password" name="password" type="password" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                </div>
+
+                <div>
+                    <label for="password_confirmation" class="block text-sm font-medium text-slate-700">Confirmer le nouveau mot de passe</label>
+                    <input id="password_confirmation" name="password_confirmation" type="password" required class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                </div>
+
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
+                    Modifier le mot de passe
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Mes documents publiés -->
+    <section class="mt-8 bg-white rounded-2xl border border-slate-200 p-6">
+        <div class="flex items-center justify-between gap-4">
+            <h2 class="text-base font-bold text-slate-900">Mes documents publiés</h2>
+            <a href="{{ route('documents.create') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+                + Publier un document
+            </a>
+        </div>
+
+        <div class="mt-4 divide-y divide-slate-100">
+            @forelse ($publishedDocuments as $document)
+                <div class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <a href="{{ route('documents.show', $document) }}" class="font-semibold text-slate-900 hover:text-indigo-600">
+                            {{ $document->title }}
+                        </a>
+                        <p class="text-xs text-slate-500">
+                            {{ $document->domain->name }} · {{ $document->published_year }} · {{ $document->views_count }} vues
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a href="{{ route('documents.edit', $document) }}" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                            Modifier
+                        </a>
+                        <form method="POST" action="{{ route('documents.destroy', $document) }}" onsubmit="return confirm('Supprimer ce document ?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="px-3 py-1.5 rounded-lg border border-red-200 text-xs font-semibold text-red-600 hover:bg-red-50">
+                                Supprimer
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @empty
+                <p class="py-6 text-sm text-slate-500">Vous n'avez encore publié aucun document.</p>
+            @endforelse
+        </div>
+    </section>
+@endsection

@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BiblioHub — Bibliothèque Numérique Moderne</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Merriweather', 'Georgia', 'serif'],
+          },
+          colors: {
+            brand: {
+              50: '#EEF2FF',
+              100: '#E0E7FF',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Barres de défilement discrètes style SaaS */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Effet de tranche de livre subtil sur les couvertures */
+    .book-spine {
+      box-shadow: inset 10px 0 18px -6px rgba(0, 0, 0, 0.25), inset 2px 0 3px rgba(255, 255, 255, 0.25);
+    }
+
+    /* Animation d'apparition des toasts */
+    @keyframes slideInRight {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast-enter { animation: slideInRight 0.25s ease-out forwards; }
+
+    /* Modes du lecteur PDF */
+    .reader-light { background-color: #FFFFFF; color: #0F172A; }
+    .reader-sepia { background-color: #FBF5E6; color: #3D2F1F; }
+    .reader-dark  { background-color: #1E293B; color: #E2E8F0; }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-700 overflow-x-hidden">
+
+  <!-- Overlay mobile pour la sidebar -->
+  <div id="mobile-overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"></div>
+
+  <div class="min-h-screen flex">
+    <!-- ==================== SIDEBAR GAUCHE FIXE ==================== -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-68 max-w-[272px] w-full bg-white border-r border-[#E2E8F0] flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <!-- Logo & Bouton Fermer mobile -->
+      <div class="h-16 px-5 flex items-center justify-between border-b border-slate-100">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="setView('catalog')">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200">
+            <i data-lucide="book-open" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="font-bold text-slate-900 text-lg tracking-tight leading-none block">BiblioHub</span>
+            <span class="text-[11px] font-medium text-slate-400 tracking-wide">BIBLIOTHÈQUE NUMÉRIQUE</span>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Fermer le menu">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Bouton CTA Principal : Publier -->
+      <div class="p-4">
+        <button onclick="handlePublishClick()" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-medium text-sm rounded-xl shadow-sm shadow-indigo-200 flex items-center justify-center gap-2 transition-all">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Publier un document</span>
+        </button>
+      </div>
+
+      <!-- Navigation Principale -->
+      <nav class="flex-1 px-3 space-y-1 overflow-y-auto">
+        <p class="px-3 pt-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Explorer</p>
+        <button data-nav="catalog" onclick="setView('catalog')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <span class="flex items-center gap-3">
+            <i data-lucide="library" class="w-4 h-4"></i>
+            Catalogue public
+          </span>
+          <span id="count-catalog" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">0</span>
+        </button>
+
+        <p class="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Mon espace</p>
+        <button data-nav="reading-list" onclick="setView('reading-list')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <span class="flex items-center gap-3">
+            <i data-lucide="bookmark" class="w-4 h-4"></i>
+            Ma liste de lecture
+          </span>
+          <span id="count-reading-list" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">0</span>
+        </button>
+
+        <button data-nav="favorites" onclick="setView('favorites')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <span class="flex items-center gap-3">
+            <i data-lucide="heart" class="w-4 h-4"></i>
+            Mes favoris
+          </span>
+          <span id="count-favorites" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">0</span>
+        </button>
+
+        <button data-nav="history" onclick="setView('history')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <span class="flex items-center gap-3">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+            Historique de lecture
+          </span>
+          <span id="count-history" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">0</span>
+        </button>
+
+        <button data-nav="profile" onclick="setView('profile')" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          <span class="flex items-center gap-3">
+            <i data-lucide="user" class="w-4 h-4"></i>
+            Mon profil
+          </span>
+        </button>
+      </nav>
+
+      <!-- Carte Profil Utilisateur (Bas de sidebar) -->
+      <div id="user-profile-card" class="p-3.5 m-3 rounded-xl bg-slate-50 border border-slate-200/80">
+        <!-- Rempli dynamiquement par JS -->
+      </div>
+    </aside>
+
+    <!-- ==================== CONTENU PRINCIPAL ==================== -->
+    <div class="flex-1 lg:pl-[272px] flex flex-col min-w-0">
+      <!-- Topbar fixe avec recherche et filtres -->
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-[#E2E8F0]">
+        <div class="px-4 sm:px-6 py-3 flex flex-col gap-3">
+          <!-- Ligne 1 : Menu mobile + Barre de recherche + Bouton Réinitialiser -->
+          <div class="flex items-center gap-3">
+            <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="Ouvrir le menu">
+              <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input
+                id="search-input"
+                type="text"
+                placeholder="Rechercher un titre, un auteur, un sujet..."
+                oninput="updateFilters()"
+                class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+              />
+            </div>
+
+            <button id="reset-filters-btn" onclick="resetFilters()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 hover:text-indigo-600 bg-white hover:bg-indigo-50 border border-slate-200 rounded-xl transition-colors whitespace-nowrap">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              Réinitialiser
+            </button>
+          </div>
+
+          <!-- Ligne 2 : Filtres rapides multi-critères -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5 text-xs font-medium text-slate-400 mr-1">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Filtres :</span>
+            </div>
+
+            <select id="filter-domain" onchange="updateFilters()" class="text-xs font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+              <option value="">Tous les domaines</option>
+            </select>
+
+            <select id="filter-publisher" onchange="updateFilters()" class="text-xs font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+              <option value="">Toutes les maisons / étab.</option>
+            </select>
+
+            <select id="filter-year" onchange="updateFilters()" class="text-xs font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+              <option value="">Toutes les années</option>
+            </select>
+
+            <button onclick="resetFilters()" class="sm:hidden inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-indigo-600 border border-slate-200 rounded-lg">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Zone d'affichage principale -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <!-- En-tête de vue -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+          <div>
+            <h1 id="view-title" class="text-2xl font-bold text-slate-900 tracking-tight">Catalogue public</h1>
+            <p id="view-subtitle" class="text-sm text-slate-500 mt-0.5">Explorez les ouvrages partagés par la communauté.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="results-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+              0 document
+            </span>
+          </div>
+        </div>
+
+        <!-- Grille de documents / Liste d'historique -->
+        <div id="content-area">
+          <!-- Injecté dynamiquement par JS -->
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE : AUTHENTIFICATION ==================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </div>
+          <h2 id="auth-modal-title" class="text-lg font-bold text-slate-900">Connexion à BiblioHub</h2>
+        </div>
+        <button onclick="closeModal('auth-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="p-6 space-y-4">
+        <p class="text-xs text-slate-500">Connectez-vous ou créez un compte instantanément pour publier des documents, noter et commenter.</p>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nom d'utilisateur</label>
+          <input id="auth-username" type="text" required placeholder="ex: aminata_diallo" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mot de passe</label>
+          <input id="auth-password" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-sm transition-colors">
+          Se connecter / S'inscrire
+        </button>
+
+        <div class="relative py-1">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+          <div class="relative flex justify-center text-xs"><span class="px-2 bg-white text-slate-400">ou pour la démonstration</span></div>
+        </div>
+
+        <button type="button" onclick="quickDemoLogin()" class="w-full py-2.5 bg-slate-50 hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-colors">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          Connexion rapide Démo (lecteur_demo)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE : PUBLIER UN DOCUMENT ==================== -->
+  <div id="publish-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Publier un document</h2>
+            <p class="text-xs text-slate-500">Le document sera immédiatement visible par tous dans le catalogue public.</p>
+          </div>
+        </div>
+        <button onclick="closeModal('publish-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="publish-form" onsubmit="handlePublishSubmit(event)" class="p-6 space-y-4 overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Titre du document *</label>
+            <input id="pub-title" type="text" required placeholder="ex: Architecture Laravel Moderne" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Auteur(s) *</label>
+            <input id="pub-author" type="text" required placeholder="ex: Dr. Moussa Ndiaye" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Domaine *</label>
+            <select id="pub-domain" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+              <option value="Informatique">Informatique</option>
+              <option value="Sciences">Sciences</option>
+              <option value="Économie">Économie</option>
+              <option value="Fiction">Fiction</option>
+              <option value="Histoire">Histoire</option>
+              <option value="Design">Design</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Maison d'édition / Établissement *</label>
+            <input id="pub-publisher" type="text" required list="publishers-datalist" placeholder="ex: Eyrolles, UCAD, Dunod..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+            <datalist id="publishers-datalist">
+              <option value="Eyrolles"></option>
+              <option value="Dunod"></option>
+              <option value="O'Reilly"></option>
+              <option value="Gallimard"></option>
+              <option value="Presses Universitaires"></option>
+              <option value="L'Harmattan"></option>
+              <option value="MIT Press"></option>
+            </datalist>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Année de publication *</label>
+            <input id="pub-year" type="number" min="1950" max="2026" value="2026" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Résumé *</label>
+            <textarea id="pub-summary" rows="3" required placeholder="Décrivez brièvement le contenu et les points clés du document..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"></textarea>
+          </div>
+
+          <!-- Sélecteur de couleur de couverture -->
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-2">Style de couverture</label>
+            <div id="cover-color-picker" class="flex flex-wrap gap-2.5">
+              <!-- Généré en JS -->
+            </div>
+            <input type="hidden" id="pub-theme" value="indigo" />
+          </div>
+
+          <!-- Upload PDF -->
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Fichier PDF (optionnel — lisible immédiatement dans le lecteur intégré)</label>
+            <label class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer bg-slate-50 hover:bg-indigo-50/40 hover:border-indigo-400 transition-colors">
+              <div class="flex flex-col items-center justify-center pt-2 pb-2 px-4 text-center">
+                <i data-lucide="file-up" class="w-5 h-5 text-indigo-500 mb-1"></i>
+                <p id="pdf-file-label" class="text-xs text-slate-600 font-medium">Cliquez pour sélectionner un fichier PDF local</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Format .pdf uniquement (sinon un aperçu PDF interactif sera généré)</p>
+              </div>
+              <input id="pub-pdf-file" type="file" accept="application/pdf" onchange="handlePdfFileSelect(this)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal('publish-modal')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">Annuler</button>
+          <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center gap-2 transition-colors">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            Publier maintenant
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE : FICHE DÉTAIL + COMMENTAIRES & NOTATION ==================== -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Fiche du document</span>
+        <button onclick="closeModal('detail-modal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="detail-modal-body" class="overflow-y-auto p-6">
+        <!-- Injecté dynamiquement par JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LECTEUR PDF PLEIN ÉCRAN ==================== -->
+  <div id="pdf-reader-overlay" class="fixed inset-0 z-50 hidden flex-col bg-slate-900">
+    <!-- Barre d'outils supérieure -->
+    <div class="h-14 px-3 sm:px-5 bg-slate-950 text-white border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="reader-toc-toggle" onclick="toggleReaderToc()" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800" title="Sommaire">
+          <i data-lucide="panel-left" class="w-4 h-4"></i>
+        </button>
+        <div class="min-w-0">
+          <h3 id="reader-book-title" class="text-sm font-semibold truncate">Titre du livre</h3>
+          <p id="reader-book-author" class="text-[11px] text-slate-400 truncate">Auteur</p>
+        </div>
+      </div>
+
+      <!-- Contrôles de pagination & Zoom (masqués si vrai PDF en iframe) -->
+      <div id="reader-simulated-controls" class="flex items-center gap-1.5 sm:gap-3">
+        <!-- Navigation Pages -->
+        <div class="flex items-center bg-slate-800 rounded-lg p-0.5">
+          <button onclick="changeReaderPage(-1)" class="p-1.5 rounded-md hover:bg-slate-700 text-slate-200 disabled:opacity-40" id="reader-prev-btn" title="Page précédente">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <span id="reader-page-indicator" class="px-2.5 text-xs font-semibold tabular-nums text-slate-100">Page 1 / 6</span>
+          <button onclick="changeReaderPage(1)" class="p-1.5 rounded-md hover:bg-slate-700 text-slate-200 disabled:opacity-40" id="reader-next-btn" title="Page suivante">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Zoom -->
+        <div class="hidden md:flex items-center bg-slate-800 rounded-lg p-0.5">
+          <button onclick="changeReaderZoom(-10)" class="p-1.5 rounded-md hover:bg-slate-700 text-slate-200" title="Zoom arrière">
+            <i data-lucide="zoom-out" class="w-4 h-4"></i>
+          </button>
+          <span id="reader-zoom-indicator" class="px-2 text-xs font-medium tabular-nums text-slate-300">100%</span>
+          <button onclick="changeReaderZoom(10)" class="p-1.5 rounded-md hover:bg-slate-700 text-slate-200" title="Zoom avant">
+            <i data-lucide="zoom-in" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Modes d'affichage : Clair / Sépia / Sombre -->
+        <div class="hidden sm:flex items-center bg-slate-800 rounded-lg p-0.5 text-xs">
+          <button onclick="setReaderTheme('light')" data-rtheme="light" class="rtheme-btn px-2 py-1 rounded-md font-medium transition-colors">Clair</button>
+          <button onclick="setReaderTheme('sepia')" data-rtheme="sepia" class="rtheme-btn px-2 py-1 rounded-md font-medium transition-colors">Sépia</button>
+          <button onclick="setReaderTheme('dark')" data-rtheme="dark" class="rtheme-btn px-2 py-1 rounded-md font-medium transition-colors">Sombre</button>
+        </div>
+      </div>
+
+      <button onclick="closeReader()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0">
+        <i data-lucide="x" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Fermer</span>
+      </button>
+    </div>
+
+    <!-- Corps du lecteur : Sommaire latéral + Zone de lecture -->
+    <div class="flex-1 flex min-h-0 overflow-hidden">
+      <!-- Sommaire cliquable -->
+      <aside id="reader-toc" class="w-64 bg-slate-900 border-r border-slate-800 p-4 overflow-y-auto hidden md:block shrink-0">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">Sommaire</p>
+        <div id="reader-toc-list" class="space-y-1">
+          <!-- Injecté par JS -->
+        </div>
+      </aside>
+
+      <!-- Conteneur de la page PDF -->
+      <div id="reader-viewport" class="flex-1 bg-slate-800/90 overflow-y-auto p-4 sm:p-8 flex justify-center">
+        <!-- Injecté par JS : soit iframe PDF réel, soit page PDF simulée -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Conteneur des notifications Toast -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- ==================== LOGIQUE APPLICATION JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION VISUELLE & DONNÉES INITIALES (9 DOCUMENTS EN FRANÇAIS)
+    // =========================================================================
+    const COVER_THEMES = {
+      indigo:  { label: 'Indigo',   gradient: 'from-indigo-600 via-indigo-700 to-slate-900',   accent: '#A5B4FC', swatch: 'bg-indigo-600' },
+      emerald: { label: 'Émeraude', gradient: 'from-emerald-600 via-teal-700 to-slate-900',    accent: '#6EE7B7', swatch: 'bg-emerald-600' },
+      amber:   { label: 'Ambre',    gradient: 'from-amber-500 via-orange-600 to-stone-900',    accent: '#FDE68A', swatch: 'bg-amber-500' },
+      rose:    { label: 'Rubis',    gradient: 'from-rose-600 via-pink-700 to-slate-900',       accent: '#FDA4AF', swatch: 'bg-rose-600' },
+      sky:     { label: 'Océan',    gradient: 'from-sky-600 via-blue-700 to-slate-900',        accent: '#7DD3FC', swatch: 'bg-sky-600' },
+      violet:  { label: 'Violet',   gradient: 'from-violet-600 via-purple-700 to-slate-900',   accent: '#C4B5FD', swatch: 'bg-violet-600' },
+      slate:   { label: 'Ardoise',  gradient: 'from-slate-700 via-slate-800 to-slate-950',     accent: '#CBD5E1', swatch: 'bg-slate-700' },
+    };
+
+    const DOMAIN_BADGES = {
+      'Informatique': 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+      'Sciences':     'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+      'Économie':     'bg-amber-50 text-amber-700 border-amber-200/70',
+      'Fiction':      'bg-rose-50 text-rose-700 border-rose-200/70',
+      'Histoire':     'bg-orange-50 text-orange-700 border-orange-200/70',
+      'Design':       'bg-violet-50 text-violet-700 border-violet-200/70',
+    };
+
+    const INITIAL_BOOKS = [
+      {
+        id: 'book-1',
+        title: 'Architecture Laravel 12 & Systèmes Distribués',
+        author: 'Karim Benali',
+        domain: 'Informatique',
+        publisher: 'Eyrolles',
+        year: 2026,
+        theme: 'indigo',
+        pages: 6,
+        publishedBy: 'lecteur_demo',
+        summary: 'Un guide pratique et approfondi pour concevoir des applications web robustes avec Laravel : architecture hexagonale, files d’attente, sécurisation des API et déploiement haute disponibilité.',
+        comments: [
+          { id: 'c1', user: 'sophie_dev', rating: 5, text: 'Très clair sur la partie sécurisation des fichiers et Filament. Indispensable !', date: '18 déc. 2026' },
+          { id: 'c2', user: 'ibrahima_s', rating: 4, text: 'Excellents exemples concrets, facile à suivre même sous pression.', date: '21 déc. 2026' }
+        ]
+      },
+      {
+        id: 'book-2',
+        title: 'Design Systems : De la Théorie à la Production',
+        author: 'Claire Moreau',
+        domain: 'Design',
+        publisher: 'Dunod',
+        year: 2025,
+        theme: 'violet',
+        pages: 6,
+        publishedBy: 'claire_m',
+        summary: 'Comment bâtir un langage visuel cohérent, accessible et maintenable entre designers et développeurs. Inclut des études de cas inspirées de Linear, Stripe et Notion.',
+        comments: [
+          { id: 'c3', user: 'amina_ux', rating: 5, text: 'Les chapitres sur les tokens de couleurs et la hiérarchie typographique sont brillants.', date: '12 déc. 2026' }
+        ]
+      },
+      {
+        id: 'book-3',
+        title: 'Les Chroniques de Dakar 2084',
+        author: 'Cheikh Anta Fall',
+        domain: 'Fiction',
+        publisher: 'Gallimard',
+        year: 2025,
+        theme: 'rose',
+        pages: 6,
+        publishedBy: 'edition_senegal',
+        summary: 'Un roman d’anticipation lumineux où une jeune archiviste découvre une bibliothèque numérique clandestine cachée sous la corniche ouest, gardienne de la mémoire du continent.',
+        comments: [
+          { id: 'c4', user: 'lecteur_demo', rating: 5, text: 'Captivant du début à la fin, une plume poétique et visionnaire.', date: '05 déc. 2026' },
+          { id: 'c5', user: 'marc_l', rating: 5, text: 'Un vrai coup de cœur !', date: '19 déc. 2026' }
+        ]
+      },
+      {
+        id: 'book-4',
+        title: 'Intelligence Artificielle & Apprentissage Profond',
+        author: 'Pr. Hélène Laurent',
+        domain: 'Sciences',
+        publisher: 'MIT Press',
+        year: 2024,
+        theme: 'emerald',
+        pages: 6,
+        publishedBy: 'labo_ia',
+        summary: 'Fondements mathématiques et implémentations modernes des réseaux de neurones, transformers et modèles multimodaux, illustrés par des schémas pédagogiques.',
+        comments: [
+          { id: 'c6', user: 'youssou_data', rating: 4, text: 'Rigueur académique remarquable tout en restant accessible.', date: '02 déc. 2026' }
+        ]
+      },
+      {
+        id: 'book-5',
+        title: 'Économie Numérique et Souveraineté en Afrique',
+        author: 'Dr. Ousmane Diop',
+        domain: 'Économie',
+        publisher: "L'Harmattan",
+        year: 2024,
+        theme: 'amber',
+        pages: 6,
+        publishedBy: 'ucad_recherche',
+        summary: 'Analyse stratégique de la transformation digitale, du mobile money, des infrastructures cloud locales et des leviers d’innovation pour les startups africaines.',
+        comments: [
+          { id: 'c7', user: 'fatou_eco', rating: 5, text: 'Une référence incontournable avec des chiffres actualisés et pertinents.', date: '14 nov. 2026' }
+        ]
+      },
+      {
+        id: 'book-6',
+        title: 'Ingénierie des Données avec SQL & PostgreSQL',
+        author: 'Martin Kleppmann & É. Dubois',
+        domain: 'Informatique',
+        publisher: "O'Reilly",
+        year: 2023,
+        theme: 'sky',
+        pages: 6,
+        publishedBy: 'tech_club',
+        summary: 'Maîtrisez l’indexation avancée, l’optimisation de requêtes, la recherche plein texte et la modélisation relationnelle pour les applications à fort trafic.',
+        comments: [
+          { id: 'c8', user: 'dev_dakar', rating: 5, text: 'M’a sauvé la mise sur l’optimisation de notre base de données.', date: '28 nov. 2026' }
+        ]
+      },
+      {
+        id: 'book-7',
+        title: 'Histoire des Grandes Bibliothèques du Monde',
+        author: 'Jean-Baptiste Rocher',
+        domain: 'Histoire',
+        publisher: 'Presses Universitaires',
+        year: 2022,
+        theme: 'slate',
+        pages: 6,
+        publishedBy: 'archives_pub',
+        summary: 'D’Alexandrie et Tombouctou jusqu’aux portails open-access contemporains : comment l’humanité a préservé, classé et transmis le savoir à travers les siècles.',
+        comments: [
+          { id: 'c9', user: 'nadia_hist', rating: 4, text: 'Le passage sur les manuscrits de Tombouctou est passionnant.', date: '10 nov. 2026' }
+        ]
+      },
+      {
+        id: 'book-8',
+        title: 'Astrophysique Moderne : Des Exoplanètes aux Trous Noirs',
+        author: 'Dr. Léa Vasseur',
+        domain: 'Sciences',
+        publisher: 'Dunod',
+        year: 2021,
+        theme: 'indigo',
+        pages: 6,
+        publishedBy: 'astro_club',
+        summary: 'Un voyage rigoureux et fascinant au cœur des découvertes récentes du télescope James Webb et de la physique relativiste.',
+        comments: []
+      },
+      {
+        id: 'book-9',
+        title: 'Micro-économie de l’Innovation et des Plateformes',
+        author: 'Thomas Vernet',
+        domain: 'Économie',
+        publisher: 'Presses Universitaires',
+        year: 2020,
+        theme: 'emerald',
+        pages: 6,
+        publishedBy: 'fac_eco',
+        summary: 'Comprendre les effets de réseau, les modèles d’abonnement SaaS et la tarification des biens numériques dans l’économie contemporaine.',
+        comments: [
+          { id: 'c10', user: 'paul_m', rating: 4, text: 'Bon équilibre entre théorie économique et exemples SaaS.', date: '01 oct. 2026' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. ÉTAT GLOBAL & PERSISTANCE LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'bibliohub_saas_state_v1';
+
+    let state = {
+      currentUser: 'lecteur_demo', // Connecté par défaut pour une démo fluide
+      currentView: 'catalog',      // 'catalog' | 'reading-list' | 'favorites' | 'history' | 'profile'
+      userProfile: {
+        institution: 'Université Cheikh Anta Diop (UCAD)',
+        bio: 'Passionné par les architectures web modernes, la lecture scientifique et le partage de connaissances.'
+      },
+      books: [],
+      readingList: ['book-1', 'book-2'],
+      favorites: ['book-3'],
+      history: [
+        { bookId: 'book-1', lastPage: 3, totalPages: 6, timestamp: 'Aujourd’hui, 11:20' },
+        { bookId: 'book-3', lastPage: 5, totalPages: 6, timestamp: 'Hier, 18:45' }
+      ],
+      filters: { search: '', domain: '', publisher: '', year: '' }
+    };
+
+    // Stockage en mémoire des ObjectURLs pour les PDF uploadés durant la session
+    const sessionPdfUrls = {};
+
+    // État du lecteur PDF
+    let readerState = {
+      bookId: null,
+      page: 1,
+      totalPages: 6,
+      zoom: 100,
+      theme: 'light',
+      tocOpen: true
+    };
+
+    // État de notation dans la modale détail
+    let selectedRating = 5;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed, filters: { search: '', domain: '', publisher: '', year: '' } };
+        } else {
+          state.books = JSON.parse(JSON.stringify(INITIAL_BOOKS));
+          saveState();
+        }
+      } catch (e) {
+        state.books = JSON.parse(JSON.stringify(INITIAL_BOOKS));
+      }
+    }
+
+    function saveState() {
+      try {
+        const toSave = {
+          currentUser: state.currentUser,
+          userProfile: state.userProfile,
+          books: state.books,
+          readingList: state.readingList,
+          favorites: state.favorites,
+          history: state.history
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+      } catch (e) {
+        // Ignorer si quota localStorage atteint
+      }
+    }
+
+    // =========================================================================
+    // 3. UTILITAIRES (NOTES, COUVERTURES SVG/CSS, TOASTS)
+    // =========================================================================
+    function getAverageRating(book) {
+      if (!book.comments || book.comments.length === 0) return { avg: 0, count: 0 };
+      const sum = book.comments.reduce((acc, c) => acc + c.rating, 0);
+      return { avg: (sum / book.comments.length).toFixed(1), count: book.comments.length };
+    }
+
+    function renderStarsHtml(rating, sizeClass = 'w-3.5 h-3.5') {
+      const full = Math.round(rating);
+      let html = '<span class="inline-flex items-center gap-0.5">';
+      for (let i = 1; i <= 5; i++) {
+        const filled = i <= full ? 'text-amber-400 fill-amber-400' : 'text-slate-300';
+        html += `<i data-lucide="star" class="${sizeClass} ${filled}"></i>`;
+      }
+      html += '</span>';
+      return html;
+    }
+
+    function renderBookCover(book, size = 'card') {
+      const theme = COVER_THEMES[book.theme] || COVER_THEMES.indigo;
+      const isLarge = size === 'detail';
+      return `
+        <div class="relative overflow-hidden rounded-xl bg-gradient-to-br ${theme.gradient} book-spine text-white flex flex-col justify-between select-none ${isLarge ? 'h-72 w-full p-5' : 'h-48 w-full p-4'}">
+          <!-- Motif géométrique SVG subtil -->
+          <svg class="absolute inset-0 w-full h-full opacity-15 pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="pat-${book.id}-${size}" width="24" height="24" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1.2" fill="white" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#pat-${book.id}-${size})" />
+            <circle cx="95%" cy="15%" r="55" fill="${theme.accent}" opacity="0.25" />
+          </svg>
+
+          <div class="relative z-10 flex items-center justify-between gap-2">
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/15 backdrop-blur-xs border border-white/15 truncate">
+              ${escapeHtml(book.domain)}
+            </span>
+            <span class="text-[11px] font-bold text-white/80 tabular-nums">${book.year}</span>
+          </div>
+
+          <div class="relative z-10 my-auto py-2">
+            <h4 class="font-bold leading-snug tracking-tight ${isLarge ? 'text-xl' : 'text-sm line-clamp-3'} drop-shadow-xs">
+              ${escapeHtml(book.title)}
+            </h4>
+          </div>
+
+          <div class="relative z-10 pt-2 border-t border-white/15 flex items-center justify-between gap-2">
+            <span class="text-[11px] text-white/85 font-medium truncate">${escapeHtml(book.author)}</span>
+            <span class="text-[10px] text-white/60 font-medium truncate max-w-[45%]">${escapeHtml(book.publisher)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const id = 'toast-' + Date.now();
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+          ? 'bg-slate-900 text-white'
+          : 'bg-indigo-600 text-white';
+      const icon = type === 'error' ? 'alert-circle' : type === 'info' ? 'info' : 'check-circle-2';
+
+      const el = document.createElement('div');
+      el.id = id;
+      el.className = `toast-enter pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium ${colors}`;
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION, FILTRES & RENDU PRINCIPAL
+    // =========================================================================
+    function toggleSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('mobile-overlay');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        overlay.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        overlay.classList.add('hidden');
+      }
+    }
+
+    function setView(view) {
+      state.currentView = view;
+      toggleSidebar(false);
+      renderApp();
+    }
+
+    function populateFilterSelects() {
+      const domainSelect = document.getElementById('filter-domain');
+      const pubSelect = document.getElementById('filter-publisher');
+      const yearSelect = document.getElementById('filter-year');
+
+      const curDomain = domainSelect.value;
+      const curPub = pubSelect.value;
+      const curYear = yearSelect.value;
+
+      const domains = [...new Set(state.books.map(b => b.domain))].sort();
+      const publishers = [...new Set(state.books.map(b => b.publisher))].sort();
+      const years = [...new Set(state.books.map(b => b.year))].sort((a, b) => b - a);
+
+      domainSelect.innerHTML = '<option value="">Tous les domaines</option>' +
+        domains.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      pubSelect.innerHTML = '<option value="">Toutes les maisons / étab.</option>' +
+        publishers.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      yearSelect.innerHTML = '<option value="">Toutes les années</option>' +
+        years.map(y => `<option value="${y}">${y}</option>`).join('');
+
+      domainSelect.value = curDomain;
+      pubSelect.value = curPub;
+      yearSelect.value = curYear;
+    }
+
+    function updateFilters() {
+      state.filters.search = document.getElementById('search-input').value.trim().toLowerCase();
+      state.filters.domain = document.getElementById('filter-domain').value;
+      state.filters.publisher = document.getElementById('filter-publisher').value;
+      state.filters.year = document.getElementById('filter-year').value;
+      renderContent();
+    }
+
+    function resetFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('filter-domain').value = '';
+      document.getElementById('filter-publisher').value = '';
+      document.getElementById('filter-year').value = '';
+      state.filters = { search: '', domain: '', publisher: '', year: '' };
+      renderContent();
+      showToast('Filtres réinitialisés', 'info');
+    }
+
+    function filterBooks(list) {
+      return list.filter(b => {
+        const q = state.filters.search;
+        const matchSearch = !q ||
+          b.title.toLowerCase().includes(q) ||
+          b.author.toLowerCase().includes(q) ||
+          b.publisher.toLowerCase().includes(q) ||
+          b.summary.toLowerCase().includes(q);
+        const matchDomain = !state.filters.domain || b.domain === state.filters.domain;
+        const matchPub = !state.filters.publisher || b.publisher === state.filters.publisher;
+        const matchYear = !state.filters.year || String(b.year) === String(state.filters.year);
+        return matchSearch && matchDomain && matchPub && matchYear;
+      });
+    }
+
+    function renderSidebar() {
+      // Compteurs
+      document.getElementById('count-catalog').textContent = state.books.length;
+      document.getElementById('count-reading-list').textContent = state.readingList.length;
+      document.getElementById('count-favorites').textContent = state.favorites.length;
+      document.getElementById('count-history').textContent = state.history.length;
+
+      // État actif des liens
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const active = btn.dataset.nav === state.currentView;
+        btn.className = `nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+          active
+            ? 'bg-indigo-50 text-indigo-700 font-semibold'
+            : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+        }`;
+      });
+
+      // Carte profil utilisateur
+      const profileCard = document.getElementById('user-profile-card');
+      if (state.currentUser) {
+        const initials = state.currentUser.slice(0, 2).toUpperCase();
+        profileCard.innerHTML = `
+          <div class="space-y-2.5">
+            <div onclick="setView('profile')" class="flex items-center gap-2.5 min-w-0 p-1 -m-1 rounded-lg hover:bg-slate-200/60 cursor-pointer transition-colors" title="Voir mon profil">
+              <div class="w-9 h-9 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                ${escapeHtml(initials)}
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(state.currentUser)}</p>
+                <p class="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Voir mon profil
+                </p>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+            </div>
+            <button onclick="logout()" class="w-full py-2 px-3 bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 font-semibold text-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              Déconnexion
+            </button>
+          </div>
+        `;
+      } else {
+        profileCard.innerHTML = `
+          <div class="text-center space-y-2.5">
+            <p class="text-xs text-slate-500">Mode visiteur — connectez-vous pour publier ou noter.</p>
+            <button onclick="openModal('auth-modal')" class="w-full py-2 px-3 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold text-xs rounded-lg flex items-center justify-center gap-1.5 transition-colors">
+              <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+              Se connecter
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function renderContent() {
+      const titleEl = document.getElementById('view-title');
+      const subtitleEl = document.getElementById('view-subtitle');
+      const badgeEl = document.getElementById('results-badge');
+      const area = document.getElementById('content-area');
+
+      const viewMeta = {
+        'catalog':      { title: 'Catalogue public', subtitle: 'Découvrez et consultez l’ensemble des documents publiés.' },
+        'reading-list': { title: 'Ma liste de lecture', subtitle: 'Les ouvrages que vous avez mis de côté pour plus tard.' },
+        'favorites':    { title: 'Mes favoris', subtitle: 'Vos coups de cœur et références indispensables.' },
+        'history':      { title: 'Historique de lecture', subtitle: 'Reprenez exactement là où vous vous êtes arrêté.' },
+        'profile':      { title: 'Mon Profil', subtitle: 'Consultez vos statistiques, vos publications et gérez votre compte.' },
+      };
+
+      titleEl.textContent = viewMeta[state.currentView].title;
+      subtitleEl.textContent = viewMeta[state.currentView].subtitle;
+
+      // Cas spécial : Vue Mon Profil
+      if (state.currentView === 'profile') {
+        if (!state.currentUser) {
+          badgeEl.textContent = 'Non connecté';
+          area.innerHTML = `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center max-w-lg mx-auto my-8">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="user-x" class="w-6 h-6"></i>
+              </div>
+              <h3 class="text-base font-bold text-slate-800">Connectez-vous pour accéder à votre profil</h3>
+              <p class="text-sm text-slate-500 mt-1 mb-5">Retrouvez vos statistiques de lecture, vos documents publiés et les paramètres de votre compte.</p>
+              <button onclick="openModal('auth-modal')" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-colors">
+                Se connecter
+              </button>
+            </div>
+          `;
+          lucide.createIcons();
+          return;
+        }
+
+        const myBooks = state.books.filter(b => b.publishedBy === state.currentUser);
+        const myReviewsCount = state.books.reduce((acc, b) => acc + (b.comments || []).filter(c => c.user === state.currentUser).length, 0);
+        const initials = state.currentUser.slice(0, 2).toUpperCase();
+        const institution = (state.userProfile && state.userProfile.institution) || '';
+        const bio = (state.userProfile && state.userProfile.bio) || '';
+
+        badgeEl.textContent = `@${state.currentUser}`;
+
+        area.innerHTML = `
+          <div class="space-y-6">
+            <!-- Carte d'identité Profil -->
+            <div class="bg-white rounded-2xl border border-[#E2E8F0] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div class="flex items-start sm:items-center gap-4 min-w-0">
+                <div class="w-16 h-16 rounded-2xl bg-indigo-600 text-white text-xl font-bold flex items-center justify-center shadow-sm shadow-indigo-200 shrink-0">
+                  ${escapeHtml(initials)}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-xl font-bold text-slate-900 truncate">${escapeHtml(state.currentUser)}</h2>
+                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">Membre actif</span>
+                  </div>
+                  ${institution ? `<p class="text-xs font-medium text-indigo-600 mt-1 flex items-center gap-1.5"><i data-lucide="building-2" class="w-3.5 h-3.5"></i>${escapeHtml(institution)}</p>` : ''}
+                  ${bio ? `<p class="text-sm text-slate-500 mt-1.5 max-w-2xl leading-relaxed">${escapeHtml(bio)}</p>` : ''}
+                </div>
+              </div>
+              <button onclick="logout()" class="px-4 py-2.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 transition-colors shrink-0">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                Déconnexion
+              </button>
+            </div>
+
+            <!-- Statistiques personnelles en temps réel -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+              <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4">
+                <div class="flex items-center justify-between text-slate-400 mb-2">
+                  <span class="text-xs font-medium">Publiés</span>
+                  <i data-lucide="file-text" class="w-4 h-4 text-indigo-500"></i>
+                </div>
+                <p class="text-2xl font-bold text-slate-900 tabular-nums">${myBooks.length}</p>
+              </div>
+              <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 cursor-pointer hover:border-indigo-300 transition-colors" onclick="setView('reading-list')">
+                <div class="flex items-center justify-between text-slate-400 mb-2">
+                  <span class="text-xs font-medium">Liste de lecture</span>
+                  <i data-lucide="bookmark" class="w-4 h-4 text-indigo-500"></i>
+                </div>
+                <p class="text-2xl font-bold text-slate-900 tabular-nums">${state.readingList.length}</p>
+              </div>
+              <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 cursor-pointer hover:border-rose-300 transition-colors" onclick="setView('favorites')">
+                <div class="flex items-center justify-between text-slate-400 mb-2">
+                  <span class="text-xs font-medium">Favoris</span>
+                  <i data-lucide="heart" class="w-4 h-4 text-rose-500"></i>
+                </div>
+                <p class="text-2xl font-bold text-slate-900 tabular-nums">${state.favorites.length}</p>
+              </div>
+              <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 cursor-pointer hover:border-indigo-300 transition-colors" onclick="setView('history')">
+                <div class="flex items-center justify-between text-slate-400 mb-2">
+                  <span class="text-xs font-medium">Historique</span>
+                  <i data-lucide="clock" class="w-4 h-4 text-emerald-500"></i>
+                </div>
+                <p class="text-2xl font-bold text-slate-900 tabular-nums">${state.history.length}</p>
+              </div>
+              <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 col-span-2 sm:col-span-1">
+                <div class="flex items-center justify-between text-slate-400 mb-2">
+                  <span class="text-xs font-medium">Avis publiés</span>
+                  <i data-lucide="star" class="w-4 h-4 text-amber-400"></i>
+                </div>
+                <p class="text-2xl font-bold text-slate-900 tabular-nums">${myReviewsCount}</p>
+              </div>
+            </div>
+
+            <!-- Contenu en 2 colonnes : Mes documents publiés + Paramètres du compte -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <!-- Mes documents publiés -->
+              <div class="lg:col-span-2 bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                  <div>
+                    <h3 class="text-base font-bold text-slate-900">Mes documents publiés</h3>
+                    <p class="text-xs text-slate-500">Ouvrages que vous avez partagés dans le catalogue public.</p>
+                  </div>
+                  <button onclick="handlePublishClick()" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    Publier
+                  </button>
+                </div>
+
+                ${myBooks.length === 0 ? `
+                  <div class="rounded-xl border border-dashed border-slate-200 p-8 text-center">
+                    <p class="text-sm font-medium text-slate-600">Vous n’avez pas encore publié de document.</p>
+                    <p class="text-xs text-slate-400 mt-1">Cliquez sur « Publier un document » pour partager votre premier ouvrage.</p>
+                  </div>
+                ` : `
+                  <div class="space-y-3">
+                    ${myBooks.map(book => {
+                      const { avg, count } = getAverageRating(book);
+                      const badgeCls = DOMAIN_BADGES[book.domain] || 'bg-slate-100 text-slate-700 border-slate-200';
+                      return `
+                        <div class="p-3.5 rounded-xl border border-slate-200/80 hover:border-indigo-300 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div class="flex items-center gap-3.5 min-w-0 cursor-pointer flex-1" onclick="openDetailModal('${book.id}')">
+                            <div class="w-12 h-14 rounded-lg bg-gradient-to-br ${(COVER_THEMES[book.theme] || COVER_THEMES.indigo).gradient} book-spine flex items-center justify-center text-white text-[9px] font-bold p-1 text-center leading-tight shrink-0">
+                              ${escapeHtml(book.title.slice(0, 12))}
+                            </div>
+                            <div class="min-w-0">
+                              <div class="flex items-center gap-2 mb-0.5">
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md border ${badgeCls}">${escapeHtml(book.domain)}</span>
+                                <span class="text-[11px] text-slate-400">${book.year}</span>
+                              </div>
+                              <h4 class="text-sm font-bold text-slate-900 hover:text-indigo-600 truncate">${escapeHtml(book.title)}</h4>
+                              <p class="text-xs text-slate-500 truncate">${escapeHtml(book.author)} • ${escapeHtml(book.publisher)} • ★ ${count > 0 ? avg : '—'} (${count})</p>
+                            </div>
+                          </div>
+                          <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="openReader('${book.id}')" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-xs font-semibold rounded-lg transition-colors">
+                              Lire
+                            </button>
+                            <button onclick="openDetailModal('${book.id}')" class="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-medium rounded-lg transition-colors">
+                              Fiche
+                            </button>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+              </div>
+
+              <!-- Formulaires de modification du profil et mot de passe -->
+              <div class="space-y-5">
+                <form onsubmit="handleProfileUpdate(event)" class="bg-white rounded-2xl border border-[#E2E8F0] p-5 space-y-3.5">
+                  <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="user-cog" class="w-4 h-4 text-indigo-600"></i>
+                    Informations du profil
+                  </h3>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nom d'utilisateur</label>
+                    <input id="profile-username" type="text" required value="${escapeHtml(state.currentUser)}" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Établissement / Organisation</label>
+                    <input id="profile-institution" type="text" value="${escapeHtml(institution)}" placeholder="ex: UCAD, Entreprise..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Bio</label>
+                    <textarea id="profile-bio" rows="3" placeholder="Quelques mots sur vos centres d'intérêt..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">${escapeHtml(bio)}</textarea>
+                  </div>
+                  <button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors">
+                    Enregistrer les modifications
+                  </button>
+                </form>
+
+                <form id="profile-password-form" onsubmit="handlePasswordUpdate(event)" class="bg-white rounded-2xl border border-[#E2E8F0] p-5 space-y-3.5">
+                  <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="key-round" class="w-4 h-4 text-indigo-600"></i>
+                    Sécurité / Mot de passe
+                  </h3>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Mot de passe actuel</label>
+                    <input id="pwd-current" type="password" required placeholder="••••••••" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nouveau mot de passe</label>
+                    <input id="pwd-new" type="password" required minlength="4" placeholder="••••••••" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                  </div>
+                  <button type="submit" class="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition-colors">
+                    Mettre à jour le mot de passe
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      // Cas spécial : Vue Historique de lecture
+      if (state.currentView === 'history') {
+        const historyItems = state.history
+          .map(h => ({ ...h, book: state.books.find(b => b.id === h.bookId) }))
+          .filter(h => h.book && filterBooks([h.book]).length > 0);
+
+        badgeEl.textContent = `${historyItems.length} lecture${historyItems.length > 1 ? 's' : ''}`;
+
+        if (historyItems.length === 0) {
+          area.innerHTML = renderEmptyState('clock', 'Aucun historique de lecture', 'Ouvrez n’importe quel document dans le lecteur PDF pour suivre votre progression automatiquement.');
+          lucide.createIcons();
+          return;
+        }
+
+        area.innerHTML = `
+          <div class="space-y-3">
+            ${historyItems.map(item => {
+              const pct = Math.min(100, Math.round((item.lastPage / item.totalPages) * 100));
+              const badgeCls = DOMAIN_BADGES[item.book.domain] || 'bg-slate-100 text-slate-700 border-slate-200';
+              return `
+                <div class="bg-white rounded-2xl border border-[#E2E8F0] p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:border-indigo-300 transition-colors">
+                  <div class="flex items-start gap-4 min-w-0 flex-1">
+                    <div class="w-16 shrink-0 cursor-pointer" onclick="openDetailModal('${item.book.id}')">
+                      <div class="h-20 rounded-lg bg-gradient-to-br ${(COVER_THEMES[item.book.theme] || COVER_THEMES.indigo).gradient} book-spine flex items-center justify-center text-white font-bold text-xs p-1.5 text-center leading-tight">
+                        ${escapeHtml(item.book.title.slice(0, 18))}…
+                      </div>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-2 mb-1">
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeCls}">${escapeHtml(item.book.domain)}</span>
+                        <span class="text-xs text-slate-400 flex items-center gap-1">
+                          <i data-lucide="clock" class="w-3 h-3"></i> ${escapeHtml(item.timestamp)}
+                        </span>
+                      </div>
+                      <h3 onclick="openDetailModal('${item.book.id}')" class="font-bold text-slate-900 hover:text-indigo-600 cursor-pointer truncate">${escapeHtml(item.book.title)}</h3>
+                      <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.book.author)} • ${escapeHtml(item.book.publisher)} (${item.book.year})</p>
+
+                      <!-- Barre de progression -->
+                      <div class="mt-3 max-w-md">
+                        <div class="flex items-center justify-between text-[11px] font-medium text-slate-500 mb-1">
+                          <span>Page ${item.lastPage} sur ${item.totalPages}</span>
+                          <span class="text-indigo-600 font-semibold">${pct}%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div class="h-full bg-indigo-600 rounded-full transition-all" style="width: ${pct}%"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                    <button onclick="openReader('${item.book.id}', ${item.lastPage})" class="flex-1 sm:flex-none px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors">
+                      <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                      Reprendre (p.${item.lastPage})
+                    </button>
+                    <button onclick="openDetailModal('${item.book.id}')" class="px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium rounded-xl transition-colors">
+                      Fiche
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      // Vues Grille : Catalogue, Liste de lecture, Favoris
+      let sourceList = state.books;
+      if (state.currentView === 'reading-list') {
+        sourceList = state.books.filter(b => state.readingList.includes(b.id));
+      } else if (state.currentView === 'favorites') {
+        sourceList = state.books.filter(b => state.favorites.includes(b.id));
+      }
+
+      const filtered = filterBooks(sourceList);
+      badgeEl.textContent = `${filtered.length} document${filtered.length > 1 ? 's' : ''}`;
+
+      if (filtered.length === 0) {
+        area.innerHTML = renderEmptyState(
+          'book-x',
+          'Aucun document trouvé',
+          'Essayez de modifier vos filtres de recherche ou ajoutez des ouvrages à cette section.'
+        );
+        lucide.createIcons();
+        return;
+      }
+
+      area.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          ${filtered.map(book => {
+            const { avg, count } = getAverageRating(book);
+            const inReading = state.readingList.includes(book.id);
+            const inFav = state.favorites.includes(book.id);
+            const badgeCls = DOMAIN_BADGES[book.domain] || 'bg-slate-100 text-slate-700 border-slate-200';
+            const hasRealPdf = Boolean(sessionPdfUrls[book.id]);
+
+            return `
+              <article class="group bg-white rounded-2xl border border-[#E2E8F0] hover:border-indigo-300 hover:shadow-md hover:shadow-indigo-100/50 transition-all flex flex-col overflow-hidden">
+                <!-- Couverture cliquable -->
+                <div class="p-3 pb-0 cursor-pointer relative" onclick="openDetailModal('${book.id}')">
+                  ${renderBookCover(book, 'card')}
+                  ${hasRealPdf ? `<span class="absolute top-5 right-5 bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs">PDF IMPORTÉ</span>` : ''}
+                </div>
+
+                <!-- Métadonnées -->
+                <div class="p-4 flex-1 flex flex-col">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md border ${badgeCls}">${escapeHtml(book.domain)}</span>
+                    <div class="flex items-center gap-1 text-xs text-slate-600 font-semibold">
+                      <i data-lucide="star" class="w-3.5 h-3.5 ${count > 0 ? 'text-amber-400 fill-amber-400' : 'text-slate-300'}"></i>
+                      <span>${count > 0 ? avg : '—'}</span>
+                      <span class="text-slate-400 font-normal">(${count})</span>
+                    </div>
+                  </div>
+
+                  <h3 onclick="openDetailModal('${book.id}')" class="font-bold text-slate-900 text-base leading-snug group-hover:text-indigo-600 transition-colors cursor-pointer line-clamp-1">
+                    ${escapeHtml(book.title)}
+                  </h3>
+                  <p class="text-xs text-slate-500 mt-1 truncate">
+                    ${escapeHtml(book.author)} • <span class="text-slate-400">${escapeHtml(book.publisher)}, ${book.year}</span>
+                  </p>
+                  <p class="text-xs text-slate-600 mt-2.5 line-clamp-2 leading-relaxed flex-1">
+                    ${escapeHtml(book.summary)}
+                  </p>
+
+                  <!-- Actions pied de carte -->
+                  <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <button onclick="openReader('${book.id}')" class="flex-1 py-2 px-3 bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors">
+                      <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+                      Lire le PDF
+                    </button>
+
+                    <button onclick="toggleReadingList('${book.id}')" title="Liste de lecture" class="p-2 rounded-xl border transition-colors ${inReading ? 'bg-indigo-50 border-indigo-200 text-indigo-600' : 'bg-white border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-200'}">
+                      <i data-lucide="bookmark" class="w-4 h-4 ${inReading ? 'fill-indigo-600' : ''}"></i>
+                    </button>
+
+                    <button onclick="toggleFavorite('${book.id}')" title="Favoris" class="p-2 rounded-xl border transition-colors ${inFav ? 'bg-rose-50 border-rose-200 text-rose-600' : 'bg-white border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200'}">
+                      <i data-lucide="heart" class="w-4 h-4 ${inFav ? 'fill-rose-600' : ''}"></i>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function renderEmptyState(icon, title, desc) {
+      return `
+        <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center max-w-lg mx-auto my-8">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="${icon}" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-800">${title}</h3>
+          <p class="text-sm text-slate-500 mt-1">${desc}</p>
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      populateFilterSelects();
+      renderSidebar();
+      renderContent();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. ACTIONS : AUTHENTIFICATION, FAVORIS, LISTE DE LECTURE, PUBLICATION
+    // =========================================================================
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      if (!username || !password) return;
+      state.currentUser = username;
+      saveState();
+      closeModal('auth-modal');
+      document.getElementById('auth-form').reset();
+      renderApp();
+      showToast(`Bienvenue, ${username} !`);
+    }
+
+    function quickDemoLogin() {
+      state.currentUser = 'lecteur_demo';
+      saveState();
+      closeModal('auth-modal');
+      renderApp();
+      showToast('Connecté avec le compte lecteur_demo');
+    }
+
+    function logout() {
+      state.currentUser = null;
+      if (state.currentView === 'profile') {
+        state.currentView = 'catalog';
+      }
+      saveState();
+      renderApp();
+      showToast('Vous avez été déconnecté', 'info');
+      // Pré-remplir le compte de démo et afficher l'écran d'authentification
+      const userInput = document.getElementById('auth-username');
+      const passInput = document.getElementById('auth-password');
+      if (userInput) userInput.value = 'lecteur_demo';
+      if (passInput) passInput.value = 'demo1234';
+      openModal('auth-modal');
+    }
+
+    function handleProfileUpdate(e) {
+      e.preventDefault();
+      const newUsername = document.getElementById('profile-username').value.trim();
+      const newInstitution = document.getElementById('profile-institution').value.trim();
+      const newBio = document.getElementById('profile-bio').value.trim();
+      if (!newUsername) return;
+
+      const oldUsername = state.currentUser;
+      if (oldUsername && newUsername !== oldUsername) {
+        state.books.forEach(b => {
+          if (b.publishedBy === oldUsername) b.publishedBy = newUsername;
+          (b.comments || []).forEach(c => {
+            if (c.user === oldUsername) c.user = newUsername;
+          });
+        });
+      }
+
+      state.currentUser = newUsername;
+      state.userProfile = { institution: newInstitution, bio: newBio };
+      saveState();
+      renderApp();
+      showToast('Profil mis à jour avec succès !');
+    }
+
+    function handlePasswordUpdate(e) {
+      e.preventDefault();
+      document.getElementById('profile-password-form').reset();
+      showToast('Mot de passe modifié avec succès !');
+    }
+
+    function toggleReadingList(bookId) {
+      const idx = state.readingList.indexOf(bookId);
+      if (idx === -1) {
+        state.readingList.unshift(bookId);
+        showToast('Ajouté à votre liste de lecture');
+      } else {
+        state.readingList.splice(idx, 1);
+        showToast('Retiré de votre liste de lecture', 'info');
+      }
+      saveState();
+      renderApp();
+      if (!document.getElementById('detail-modal').classList.contains('hidden')) {
+        openDetailModal(bookId);
+      }
+    }
+
+    function toggleFavorite(bookId) {
+      const idx = state.favorites.indexOf(bookId);
+      if (idx === -1) {
+        state.favorites.unshift(bookId);
+        showToast('Ajouté à vos favoris');
+      } else {
+        state.favorites.splice(idx, 1);
+        showToast('Retiré de vos favoris', 'info');
+      }
+      saveState();
+      renderApp();
+      if (!document.getElementById('detail-modal').classList.contains('hidden')) {
+        openDetailModal(bookId);
+      }
+    }
+
+    function handlePublishClick() {
+      if (!state.currentUser) {
+        showToast('Connectez-vous pour publier un document', 'info');
+        openModal('auth-modal');
+        return;
+      }
+      renderCoverColorPicker();
+      openModal('publish-modal');
+    }
+
+    function renderCoverColorPicker() {
+      const container = document.getElementById('cover-color-picker');
+      const current = document.getElementById('pub-theme').value || 'indigo';
+      container.innerHTML = Object.entries(COVER_THEMES).map(([key, t]) => `
+        <button type="button" onclick="selectCoverTheme('${key}')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all ${
+          current === key ? 'border-indigo-600 bg-indigo-50 text-indigo-700 ring-2 ring-indigo-500/20' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+        }">
+          <span class="w-3.5 h-3.5 rounded-full ${t.swatch}"></span>
+          ${t.label}
+        </button>
+      `).join('');
+    }
+
+    function selectCoverTheme(key) {
+      document.getElementById('pub-theme').value = key;
+      renderCoverColorPicker();
+    }
+
+    function handlePdfFileSelect(input) {
+      const label = document.getElementById('pdf-file-label');
+      if (input.files && input.files[0]) {
+        label.textContent = `Fichier prêt : ${input.files[0].name}`;
+        label.classList.add('text-indigo-600');
+      } else {
+        label.textContent = 'Cliquez pour sélectionner un fichier PDF local';
+        label.classList.remove('text-indigo-600');
+      }
+    }
+
+    function handlePublishSubmit(e) {
+      e.preventDefault();
+      const id = 'book-' + Date.now();
+      const fileInput = document.getElementById('pub-pdf-file');
+      if (fileInput.files && fileInput.files[0]) {
+        sessionPdfUrls[id] = URL.createObjectURL(fileInput.files[0]);
+      }
+
+      const newBook = {
+        id,
+        title: document.getElementById('pub-title').value.trim(),
+        author: document.getElementById('pub-author').value.trim(),
+        domain: document.getElementById('pub-domain').value,
+        publisher: document.getElementById('pub-publisher').value.trim(),
+        year: parseInt(document.getElementById('pub-year').value, 10) || 2026,
+        theme: document.getElementById('pub-theme').value || 'indigo',
+        pages: 6,
+        publishedBy: state.currentUser || 'anonyme',
+        summary: document.getElementById('pub-summary').value.trim(),
+        comments: []
+      };
+
+      state.books.unshift(newBook);
+      state.currentView = 'catalog';
+      saveState();
+      document.getElementById('publish-form').reset();
+      document.getElementById('pdf-file-label').textContent = 'Cliquez pour sélectionner un fichier PDF local';
+      closeModal('publish-modal');
+      renderApp();
+      showToast(`"${newBook.title}" publié dans le catalogue public !`);
+    }
+
+    // =========================================================================
+    // 6. FICHE DÉTAIL + COMMENTAIRES & NOTATION INTERACTIVE (1 À 5 ÉTOILES)
+    // =========================================================================
+    function openDetailModal(bookId) {
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+
+      selectedRating = 5;
+      const { avg, count } = getAverageRating(book);
+      const inReading = state.readingList.includes(book.id);
+      const inFav = state.favorites.includes(book.id);
+      const badgeCls = DOMAIN_BADGES[book.domain] || 'bg-slate-100 text-slate-700 border-slate-200';
+      const historyEntry = state.history.find(h => h.bookId === book.id);
+
+      const body = document.getElementById('detail-modal-body');
+      body.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Colonne gauche : Couverture & Actions -->
+          <div class="space-y-3">
+            ${renderBookCover(book, 'detail')}
+
+            <button onclick="closeModal('detail-modal'); openReader('${book.id}', ${historyEntry ? historyEntry.lastPage : 1})" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 transition-colors">
+              <i data-lucide="book-open" class="w-4 h-4"></i>
+              ${historyEntry ? `Reprendre la lecture (p.${historyEntry.lastPage})` : 'Lire le PDF intégré'}
+            </button>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="toggleReadingList('${book.id}')" class="py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${inReading ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                <i data-lucide="bookmark" class="w-3.5 h-3.5 ${inReading ? 'fill-indigo-600' : ''}"></i>
+                ${inReading ? 'Dans ma liste' : 'À lire'}
+              </button>
+              <button onclick="toggleFavorite('${book.id}')" class="py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${inFav ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                <i data-lucide="heart" class="w-3.5 h-3.5 ${inFav ? 'fill-rose-600' : ''}"></i>
+                ${inFav ? 'Favori' : 'Favoris'}
+              </button>
+            </div>
+          </div>
+
+          <!-- Colonne droite : Infos, Résumé, Avis -->
+          <div class="md:col-span-2 space-y-6">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-2">
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md border ${badgeCls}">${escapeHtml(book.domain)}</span>
+                <span class="text-xs text-slate-500 font-medium">${escapeHtml(book.publisher)} • ${book.year}</span>
+              </div>
+              <h2 class="text-2xl font-bold text-slate-900 tracking-tight">${escapeHtml(book.title)}</h2>
+              <p class="text-sm text-slate-600 mt-1">Par <span class="font-semibold text-slate-800">${escapeHtml(book.author)}</span></p>
+
+              <!-- Note moyenne -->
+              <div class="mt-3 flex items-center gap-2.5">
+                ${renderStarsHtml(avg, 'w-4 h-4')}
+                <span class="text-sm font-bold text-slate-900">${count > 0 ? avg + ' / 5' : 'Pas encore noté'}</span>
+                <span class="text-xs text-slate-400">(${count} avis)</span>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Résumé</h4>
+              <p class="text-sm text-slate-700 leading-relaxed">${escapeHtml(book.summary)}</p>
+            </div>
+
+            <!-- Formulaire Notation & Commentaire -->
+            <div class="border-t border-slate-100 pt-5">
+              <h4 class="text-sm font-bold text-slate-900 mb-3">Avis et notations (${count})</h4>
+
+              ${state.currentUser ? `
+                <form onsubmit="submitComment(event, '${book.id}')" class="p-4 rounded-xl bg-indigo-50/40 border border-indigo-100 space-y-3 mb-5">
+                  <div class="flex items-center justify-between flex-wrap gap-2">
+                    <span class="text-xs font-semibold text-slate-700">Votre note :</span>
+                    <div id="star-picker" class="flex items-center gap-1" onmouseleave="highlightStars(selectedRating)">
+                      ${[1,2,3,4,5].map(n => `
+                        <button type="button" onmouseover="highlightStars(${n})" onclick="setStarRating(${n})" class="p-0.5 transition-transform hover:scale-110">
+                          <i data-lucide="star" data-star="${n}" class="w-5 h-5 text-amber-400 fill-amber-400"></i>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                  <textarea id="comment-text" rows="2" required placeholder="Partagez votre avis sur ce document..." class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"></textarea>
+                  <div class="flex justify-end">
+                    <button type="submit" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition-colors">
+                      Publier mon avis
+                    </button>
+                  </div>
+                </form>
+              ` : `
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 mb-5">
+                  <span class="text-xs text-slate-600">Connectez-vous pour noter et commenter ce document.</span>
+                  <button onclick="closeModal('detail-modal'); openModal('auth-modal')" class="px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg">Se connecter</button>
+                </div>
+              `}
+
+              <!-- Liste des commentaires -->
+              <div class="space-y-3">
+                ${book.comments.length === 0
+                  ? '<p class="text-xs text-slate-400 italic">Soyez le premier à donner votre avis sur cet ouvrage.</p>'
+                  : book.comments.map(c => `
+                    <div class="p-3.5 rounded-xl bg-white border border-slate-200/80">
+                      <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <div class="flex items-center gap-2">
+                          <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold flex items-center justify-center uppercase">${escapeHtml(c.user.slice(0,2))}</span>
+                          <span class="text-xs font-bold text-slate-800">${escapeHtml(c.user)}</span>
+                          <span class="text-[11px] text-slate-400">• ${escapeHtml(c.date)}</span>
+                        </div>
+                        ${renderStarsHtml(c.rating, 'w-3 h-3')}
+                      </div>
+                      <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(c.text)}</p>
+                    </div>
+                  `).join('')
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      openModal('detail-modal');
+    }
+
+    function highlightStars(n) {
+      document.querySelectorAll('#star-picker [data-star]').forEach(el => {
+        const val = parseInt(el.dataset.star, 10);
+        if (val <= n) {
+          el.classList.add('text-amber-400', 'fill-amber-400');
+          el.classList.remove('text-slate-300');
+        } else {
+          el.classList.remove('text-amber-400', 'fill-amber-400');
+          el.classList.add('text-slate-300');
+        }
+      });
+    }
+
+    function setStarRating(n) {
+      selectedRating = n;
+      highlightStars(n);
+    }
+
+    function submitComment(e, bookId) {
+      e.preventDefault();
+      const text = document.getElementById('comment-text').value.trim();
+      if (!text) return;
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+
+      book.comments.unshift({
+        id: 'c-' + Date.now(),
+        user: state.currentUser || 'lecteur_demo',
+        rating: selectedRating,
+        text,
+        date: 'À l’instant'
+      });
+
+      saveState();
+      renderApp();
+      openDetailModal(bookId);
+      showToast('Votre note et votre commentaire ont été publiés !');
+    }
+
+    // =========================================================================
+    // 7. LECTEUR PDF INTÉGRÉ (VRAI PDF IFRAME OU RENDU DOCUMENTAIRE 6 PAGES)
+    // =========================================================================
+    const TOC_CHAPTERS = [
+      { page: 1, title: 'Page de garde' },
+      { page: 2, title: '1. Introduction & Contexte' },
+      { page: 3, title: '2. Concepts Fondamentaux' },
+      { page: 4, title: '3. Étude de Cas Pratique' },
+      { page: 5, title: '4. Bonnes Pratiques' },
+      { page: 6, title: '5. Conclusion & Références' },
+    ];
+
+    function recordHistory(bookId, page, totalPages) {
+      const now = new Date();
+      const timeStr = `Aujourd’hui, ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      state.history = state.history.filter(h => h.bookId !== bookId);
+      state.history.unshift({ bookId, lastPage: page, totalPages, timestamp: timeStr });
+      saveState();
+      renderSidebar();
+    }
+
+    function openReader(bookId, startPage = 1) {
+      const book = state.books.find(b => b.id === bookId);
+      if (!book) return;
+
+      readerState.bookId = bookId;
+      readerState.page = startPage;
+      readerState.totalPages = book.pages || 6;
+
+      document.getElementById('reader-book-title').textContent = book.title;
+      document.getElementById('reader-book-author').textContent = `${book.author} • ${book.publisher} (${book.year})`;
+
+      const overlay = document.getElementById('pdf-reader-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      recordHistory(bookId, readerState.page, readerState.totalPages);
+      renderReaderView();
+    }
+
+    function closeReader() {
+      const overlay = document.getElementById('pdf-reader-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      renderApp();
+    }
+
+    function toggleReaderToc() {
+      const toc = document.getElementById('reader-toc');
+      toc.classList.toggle('hidden');
+    }
+
+    function changeReaderPage(delta) {
+      const next = readerState.page + delta;
+      if (next < 1 || next > readerState.totalPages) return;
+      readerState.page = next;
+      recordHistory(readerState.bookId, readerState.page, readerState.totalPages);
+      renderReaderView();
+    }
+
+    function goToReaderPage(p) {
+      readerState.page = p;
+      recordHistory(readerState.bookId, readerState.page, readerState.totalPages);
+      renderReaderView();
+    }
+
+    function changeReaderZoom(delta) {
+      readerState.zoom = Math.max(70, Math.min(150, readerState.zoom + delta));
+      renderReaderView();
+    }
+
+    function setReaderTheme(theme) {
+      readerState.theme = theme;
+      renderReaderView();
+    }
+
+    function renderReaderView() {
+      const book = state.books.find(b => b.id === readerState.bookId);
+      if (!book) return;
+
+      const viewport = document.getElementById('reader-viewport');
+      const simControls = document.getElementById('reader-simulated-controls');
+      const tocAside = document.getElementById('reader-toc');
+      const realPdfUrl = sessionPdfUrls[book.id];
+
+      // Si un vrai fichier PDF a été uploadé par l'utilisateur
+      if (realPdfUrl) {
+        simControls.classList.add('hidden');
+        tocAside.classList.add('hidden');
+        viewport.innerHTML = `
+          <iframe src="${realPdfUrl}" class="w-full h-full max-w-5xl rounded-xl bg-white shadow-2xl border border-slate-700" title="Lecteur PDF"></iframe>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      // Sinon : rendu documentaire PDF réaliste
+      simControls.classList.remove('hidden');
+      document.getElementById('reader-page-indicator').textContent = `Page ${readerState.page} / ${readerState.totalPages}`;
+      document.getElementById('reader-zoom-indicator').textContent = `${readerState.zoom}%`;
+      document.getElementById('reader-prev-btn').disabled = readerState.page <= 1;
+      document.getElementById('reader-next-btn').disabled = readerState.page >= readerState.totalPages;
+
+      // Mise à jour des boutons de thème
+      document.querySelectorAll('.rtheme-btn').forEach(btn => {
+        const active = btn.dataset.rtheme === readerState.theme;
+        btn.className = `rtheme-btn px-2 py-1 rounded-md font-medium transition-colors ${active ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'}`;
+      });
+
+      // Sommaire
+      document.getElementById('reader-toc-list').innerHTML = TOC_CHAPTERS.map(ch => `
+        <button onclick="goToReaderPage(${ch.page})" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium flex items-center justify-between transition-colors ${
+          readerState.page === ch.page ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'
+        }">
+          <span class="truncate">${ch.title}</span>
+          <span class="text-[10px] opacity-70 ml-2">p.${ch.page}</span>
+        </button>
+      `).join('');
+
+      const themeClass = readerState.theme === 'sepia' ? 'reader-sepia' : readerState.theme === 'dark' ? 'reader-dark' : 'reader-light';
+      const widthPx = Math.round(740 * (readerState.zoom / 100));
+
+      viewport.innerHTML = `
+        <div class="${themeClass} shadow-2xl rounded-lg p-8 sm:p-14 min-h-[820px] h-fit transition-all duration-150 flex flex-col justify-between" style="width: ${widthPx}px; max-width: 100%;">
+          ${buildSimulatedPageContent(book, readerState.page)}
+          <div class="mt-12 pt-4 border-t border-current/10 flex items-center justify-between text-[11px] opacity-50 font-sans">
+            <span>${escapeHtml(book.title)} — ${escapeHtml(book.publisher)}</span>
+            <span>Page ${readerState.page} sur ${readerState.totalPages}</span>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function buildSimulatedPageContent(book, page) {
+      if (page === 1) {
+        return `
+          <div class="my-auto py-12 text-center space-y-6">
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-500">${escapeHtml(book.domain)} • Édition ${book.year}</p>
+            <h1 class="text-3xl sm:text-4xl font-serif font-bold leading-tight">${escapeHtml(book.title)}</h1>
+            <div class="w-16 h-1 bg-indigo-500 mx-auto rounded-full"></div>
+            <p class="text-lg font-medium opacity-80">${escapeHtml(book.author)}</p>
+            <p class="text-sm opacity-65 max-w-md mx-auto leading-relaxed pt-4">${escapeHtml(book.summary)}</p>
+            <p class="text-xs uppercase tracking-widest opacity-50 pt-10">${escapeHtml(book.publisher)}</p>
+          </div>
+        `;
+      }
+
+      const chapter = TOC_CHAPTERS[page - 1];
+      const extraBlock = book.domain === 'Informatique'
+        ? `<pre class="my-5 p-4 rounded-xl bg-slate-900 text-indigo-200 text-xs font-mono overflow-x-auto leading-relaxed">// Extrait technique — ${escapeHtml(book.title)}
+Route::get('/documents/{document}/read', [ReaderController::class, 'stream'])
+    ->middleware('auth')
+    ->name('documents.read');</pre>`
+        : `<blockquote class="my-5 pl-4 border-l-4 border-indigo-500 italic opacity-85 text-sm leading-relaxed">
+            « La véritable richesse d’une bibliothèque numérique ne réside pas seulement dans le volume de ses archives, mais dans la facilité avec laquelle chaque lecteur peut s’approprier le savoir. »
+          </blockquote>`;
+
+      return `
+        <div class="font-serif space-y-5">
+          <div class="border-b border-current/10 pb-3">
+            <span class="text-[11px] font-sans font-bold uppercase tracking-wider text-indigo-500">Chapitre ${page - 1}</span>
+            <h2 class="text-2xl font-bold mt-1">${chapter.title}</h2>
+          </div>
+          <p class="text-sm sm:text-base leading-8 opacity-90">
+            Dans le cadre de l’étude de <strong>${escapeHtml(book.title)}</strong>, ce chapitre examine en détail les principes directeurs qui structurent le domaine <em>${escapeHtml(book.domain)}</em>. L’auteur ${escapeHtml(book.author)} propose une approche méthodique combinant rigueur analytique et mise en pratique immédiate.
+          </p>
+          ${extraBlock}
+          <p class="text-sm sm:text-base leading-8 opacity-90">
+            Les travaux publiés par ${escapeHtml(book.publisher)} en ${book.year} soulignent l’importance d’une architecture claire et documentée. En appliquant ces méthodes étape par étape, le lecteur acquiert une compréhension durable des enjeux contemporains et des solutions éprouvées sur le terrain.
+          </p>
+          <p class="text-sm sm:text-base leading-8 opacity-85">
+            Utilisez les flèches de la barre supérieure ou le sommaire latéral pour poursuivre votre lecture. Votre progression est automatiquement enregistrée dans votre <strong>Historique de lecture</strong>.
+          </p>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. INITIALISATION AU CHARGEMENT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderApp();
+    });
+  </script>
+</body>
+</html>

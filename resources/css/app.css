@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
+
+@theme {
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-serif: 'Merriweather', Georgia, serif;
+
+    --color-brand-50: #EEF2FF;
+    --color-brand-100: #E0E7FF;
+    --color-brand-500: #6366F1;
+    --color-brand-600: #4F46E5;
+    --color-brand-700: #4338CA;
+}
+
+/* Barres de défilement discrètes style SaaS */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+}
+
+/* Effet de tranche de livre subtil sur les couvertures */
+.book-spine {
+    box-shadow: inset 10px 0 18px -6px rgba(0, 0, 0, 0.25), inset 2px 0 3px rgba(255, 255, 255, 0.25);
+}
+
+/* Animation d'apparition des toasts */
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+.toast-enter {
+    animation: slideInRight 0.25s ease-out forwards;
+}
+
+/* Modes du lecteur PDF */
+.reader-light {
+    background-color: #FFFFFF;
+    color: #0F172A;
+}
+
+.reader-sepia {
+    background-color: #FBF5E6;
+    color: #3D2F1F;
+}
+
+.reader-dark {
+    background-color: #1E293B;
+    color: #E2E8F0;
+}
