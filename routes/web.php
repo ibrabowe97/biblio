@@ -15,6 +15,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
@@ -23,8 +24,11 @@ use App\Http\Controllers\ReadingListController;
 use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
 
-// Catalogue public
-Route::get('/', [CatalogController::class, 'index'])->name('catalog.index');
+// Page d'accueil publique (Landing page)
+Route::get('/', [LandingController::class, 'index'])->name('home');
+
+// Catalogue public complet
+Route::get('/catalogue', [CatalogController::class, 'index'])->name('catalog.index');
 
 // Pages légales
 Route::get('/cgu', [LegalController::class, 'cgu'])->name('legal.cgu');

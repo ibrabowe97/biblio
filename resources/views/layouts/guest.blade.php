@@ -12,7 +12,7 @@
 </head>
 <body class="bg-[#F8FAFC] text-slate-900 font-sans antialiased min-h-screen flex flex-col items-center justify-center p-4">
     <div class="w-full max-w-md">
-        <a href="{{ route('catalog.index') }}" class="flex items-center justify-center gap-2.5 mb-8">
+        <a href="{{ route('home') }}" class="flex items-center justify-center gap-2.5 mb-8">
             <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200">
                 <i data-lucide="book-open" class="w-5 h-5"></i>
             </div>

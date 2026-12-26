@@ -8,12 +8,21 @@
 @theme {
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
     --font-serif: 'Merriweather', Georgia, serif;
+    --font-editorial: 'Newsreader', Georgia, serif;
 
     --color-brand-50: #EEF2FF;
     --color-brand-100: #E0E7FF;
     --color-brand-500: #6366F1;
     --color-brand-600: #4F46E5;
     --color-brand-700: #4338CA;
+
+    --color-paper: #FAFAF8;
+    --color-ink: #111827;
+    --color-muted: #525866;
+    --color-hairline: #E6E6E2;
+    --color-editorial: #1E3A8A;
+    --color-editorial-hover: #172554;
+    --color-star: #B45309;
 }
 
 /* Barres de défilement discrètes style SaaS */
@@ -38,6 +47,58 @@
 /* Effet de tranche de livre subtil sur les couvertures */
 .book-spine {
     box-shadow: inset 10px 0 18px -6px rgba(0, 0, 0, 0.25), inset 2px 0 3px rgba(255, 255, 255, 0.25);
+}
+
+/* Rendu réaliste de couverture éditoriale (landing page) */
+.book-cover {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    box-shadow:
+        inset 10px 0 18px -8px rgba(0, 0, 0, 0.28),
+        inset 2px 0 2px rgba(255, 255, 255, 0.22),
+        0 10px 24px -12px rgba(17, 24, 39, 0.22),
+        0 2px 6px -2px rgba(17, 24, 39, 0.08);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+
+.book-cover::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 10px;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+    z-index: 10;
+}
+
+.book-cover-ivory::before {
+    background: rgba(17, 24, 39, 0.08);
+}
+
+.book-cover:hover {
+    transform: translateY(-4px);
+    box-shadow:
+        inset 10px 0 18px -8px rgba(0, 0, 0, 0.28),
+        inset 2px 0 2px rgba(255, 255, 255, 0.22),
+        0 18px 34px -14px rgba(17, 24, 39, 0.28),
+        0 4px 10px -4px rgba(17, 24, 39, 0.10);
+}
+
+@keyframes modalIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-anim {
+    animation: modalIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Animation d'apparition des toasts */

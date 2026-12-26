@@ -6,7 +6,7 @@
 >
     <!-- Logo & Bouton Fermer mobile -->
     <div class="h-16 px-5 flex items-center justify-between border-b border-slate-100">
-        <a href="{{ route('catalog.index') }}" class="flex items-center gap-2.5">
+        <a href="{{ route('home') }}" class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200">
                 <i data-lucide="book-open" class="w-5 h-5"></i>
             </div>

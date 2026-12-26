@@ -9,6 +9,7 @@
     'emptyLabel' => 'Toutes les options',
     'id' => null,
     'errorKey' => null,
+    'controlClass' => null,
 ])
 
 @php
@@ -59,6 +60,10 @@
     })->values()->all();
 
     $isAutocomplete = count($normalizedOptions) > 10;
+    $resolvedSelectClass = $controlClass ?: 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100';
+    $resolvedInputClass = $controlClass
+        ? $controlClass.' pr-9'
+        : 'w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-9 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100';
 
     $alpineConfig = [
         'options' => $normalizedOptions,
@@ -85,7 +90,7 @@
             name="{{ $name }}"
             data-smart-select="native"
             @if ($required) required @endif
-            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            class="{{ $resolvedSelectClass }}"
         >
             @if ($allowEmpty)
                 <option value="">{{ $emptyLabel }}</option>
@@ -121,7 +126,7 @@
                     aria-autocomplete="list"
                     aria-controls="{{ $componentId }}-listbox"
                     @if ($required) required @endif
-                    class="w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-9 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                    class="{{ $resolvedInputClass }}"
                     :class="invalidError ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-100' : ''"
                 >
 

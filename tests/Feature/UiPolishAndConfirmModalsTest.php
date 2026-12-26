@@ -242,7 +242,7 @@ class UiPolishAndConfirmModalsTest extends TestCase
 
     public function test_guest_sidebar_hides_mon_espace_section_until_authenticated(): void
     {
-        $guestHtml = $this->get('/')
+        $guestHtml = $this->get(route('catalog.index'))
             ->assertOk()
             ->getContent();
 
@@ -267,7 +267,7 @@ class UiPolishAndConfirmModalsTest extends TestCase
         // Authenticated user sidebar must show the full "Mon espace" section and its routes
         $user = User::factory()->create();
         $authHtml = $this->actingAs($user)
-            ->get('/')
+            ->get(route('catalog.index'))
             ->assertOk()
             ->getContent();
 
