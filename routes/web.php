@@ -19,6 +19,7 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\ReadingHistoryController;
 use App\Http\Controllers\ReadingListController;
 use App\Http\Controllers\ReviewController;
@@ -26,6 +27,12 @@ use Illuminate\Support\Facades\Route;
 
 // Page d'accueil publique (Landing page)
 Route::get('/', [LandingController::class, 'index'])->name('home');
+
+// Pages publiques dédiées
+Route::get('/fonctionnalites', [PublicPageController::class, 'features'])->name('pages.features');
+Route::get('/comment-ca-marche', [PublicPageController::class, 'howItWorks'])->name('pages.how-it-works');
+Route::get('/faq', [PublicPageController::class, 'faq'])->name('pages.faq');
+Route::get('/charte-licences', [PublicPageController::class, 'licenses'])->name('pages.licenses');
 
 // Catalogue public complet
 Route::get('/catalogue', [CatalogController::class, 'index'])->name('catalog.index');

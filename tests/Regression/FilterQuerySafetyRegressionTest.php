@@ -21,6 +21,10 @@ class FilterQuerySafetyRegressionTest extends TestCase
         $this->get('/?q[]=x&domain[]=1&publisher[]=2&license[]=3&year[]=2025')
             ->assertOk()
             ->assertSee($document->title);
+
+        $this->get('/catalogue?q[]=x&domain[]=1&publisher[]=2&license[]=3&year[]=2025')
+            ->assertOk()
+            ->assertSee($document->title);
     }
 
     public function test_admin_documents_and_clients_handle_crafted_array_query_parameters_without_server_error(): void

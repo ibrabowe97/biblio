@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Administration — BiblioHub')</title>
+    <title>@yield('title', 'Administration — '.$brand->name())</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -28,15 +28,7 @@
             class="fixed inset-y-0 left-0 z-40 w-[272px] bg-slate-900 text-slate-200 border-r border-slate-800 flex flex-col transform transition-transform duration-200 ease-in-out"
         >
             <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
-                <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-indigo-500 text-white flex items-center justify-center shadow-sm">
-                        <i data-lucide="shield-check" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <span class="font-bold text-white text-base tracking-tight leading-none block">BiblioHub Admin</span>
-                        <span class="text-[11px] font-medium text-slate-400 tracking-wide">BACK-OFFICE</span>
-                    </div>
-                </a>
+                <x-brand-logo variant="admin" />
                 <button
                     type="button"
                     @click="sidebarOpen = false"
