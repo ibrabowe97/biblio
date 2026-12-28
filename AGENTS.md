@@ -50,7 +50,7 @@ Boost replaces these bootstrap instructions with guidelines tailored to the appl
 
 ### Issue tracker
 
-Local markdown files under `.scratch/<feature-slug>/`. See `docs/agents/issue-tracker.md`.
+GitHub Issues on `ibrabowe97/biblio` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
