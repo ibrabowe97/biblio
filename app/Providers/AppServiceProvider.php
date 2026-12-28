@@ -51,6 +51,6 @@ class AppServiceProvider extends ServiceProvider
             ['layouts.app', 'components.sidebar', 'catalog.index', 'reading-list.index', 'favorites.index'],
             SidebarComposer::class,
         );
-        View::composer(['layouts.app', 'layouts.admin'], NotificationComposer::class);
+        View::composer(['layouts.public', 'layouts.app', 'layouts.admin'], NotificationComposer::class);
     }
 }

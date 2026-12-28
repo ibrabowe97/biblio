@@ -107,18 +107,19 @@ class UiPolishAndConfirmModalsTest extends TestCase
 
         $html = $response->getContent();
 
-        // Book-spine SVG dot pattern + deterministic domain gradient (Sciences -> emerald/teal)
-        $this->assertStringContainsString('book-spine', $html);
-        $this->assertStringContainsString('pat-doc-'.$document->id, $html);
-        $this->assertStringContainsString('from-emerald-600 via-teal-700 to-slate-900', $html);
+        // Editorial book cover + deterministic domain palette (Sciences -> forest #1F3A32)
+        $this->assertStringContainsString('book-cover', $html);
+        $this->assertStringContainsString('#1F3A32', $html);
+        $this->assertStringContainsString('font-editorial', $html);
+        $this->assertStringContainsString('bg-paper', $html);
 
-        // Card metadata & quick actions matching prototype
+        // Card metadata & quick actions harmonized with the editorial landing page
         $this->assertStringContainsString('Lire le PDF', $html);
+        $this->assertStringContainsString('CC-BY-4.0', $html);
         $this->assertStringContainsString(route('documents.read', $document), $html);
         $this->assertStringContainsString(route('reading-list.toggle', $document), $html);
         $this->assertStringContainsString(route('favorites.toggle', $document), $html);
-        $this->assertStringContainsString('fill-indigo-600', $html);
-        $this->assertStringContainsString('fill-rose-600', $html);
+        $this->assertStringContainsString('fill-editorial', $html);
 
         // Catalog topbar: Reset button + SmartSelect filters + results badge
         $this->assertStringContainsString('Réinitialiser', $html);
@@ -161,9 +162,9 @@ class UiPolishAndConfirmModalsTest extends TestCase
         $response->assertOk();
         $html = $response->getContent();
 
-        // Book-spine detail cover with SVG dot pattern + Design -> violet gradient
-        $this->assertStringContainsString('pat-doc-detail-'.$document->id, $html);
-        $this->assertStringContainsString('from-violet-600 via-purple-700 to-slate-900', $html);
+        // Editorial detail cover with deterministic domain palette (Design -> ivory #F2EDE2)
+        $this->assertStringContainsString('book-cover', $html);
+        $this->assertStringContainsString('#F2EDE2', $html);
 
         // Interactive 1-5 star picker synced to hidden rating input
         $this->assertStringContainsString('data-star-picker', $html);
@@ -367,14 +368,14 @@ class UiPolishAndConfirmModalsTest extends TestCase
         $this->assertMatchesRegularExpression('/<a[^>]*href="'.preg_quote(route('favorites.index'), '/').'"[^>]*>.*?Favoris.*?<\/a>/s', $profileHtml);
         $this->assertMatchesRegularExpression('/<a[^>]*href="'.preg_quote(route('history.index'), '/').'"[^>]*>.*?Livres lus.*?<\/a>/s', $profileHtml);
 
-        // 2. History prototype layout: thumbnail, domain badge, relative timestamp, Page X sur Y, %, Reprendre + Fiche
+        // 2. History editorial layout: thumbnail, domain badge, relative timestamp, Page X sur Y, %, Reprendre + Fiche
         $historyHtml = $this->actingAs($user)
             ->get(route('history.index'))
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString('book-spine', $historyHtml);
-        $this->assertStringContainsString('from-emerald-600 via-teal-700 to-slate-900', $historyHtml);
+        $this->assertStringContainsString('book-cover', $historyHtml);
+        $this->assertStringContainsString('#1F3A32', $historyHtml);
         $this->assertStringContainsString('data-lucide="clock"', $historyHtml);
         $this->assertStringContainsString($history->last_read_at->diffForHumans(), $historyHtml);
         $this->assertStringContainsString('Page 7 sur 20', $historyHtml);

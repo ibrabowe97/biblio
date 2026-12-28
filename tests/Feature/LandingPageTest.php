@@ -140,13 +140,24 @@ class LandingPageTest extends TestCase
             ->assertSee($license->url, false)
             ->assertDontSee('Licence Inactive');
 
-        // 5. Catalogue complet
+        // 5. Catalogue complet (shares the landing page navbar)
         $document = Document::factory()->approved()->create(['title' => 'Ouvrage Catalogue Complet']);
         $this->assertSame(url('/catalogue'), route('catalog.index'));
         $this->get('/catalogue')
             ->assertOk()
             ->assertSee('Catalogue public')
-            ->assertSee($document->title);
+            ->assertSee($document->title)
+            ->assertSee('href="'.route('home').'"', false)
+            ->assertSee('href="'.route('pages.features').'"', false)
+            ->assertSee('href="'.route('pages.how-it-works').'"', false)
+            ->assertSee('href="'.route('pages.faq').'"', false);
+
+        // 6. Auth pages also share the landing page navbar
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('href="'.route('catalog.index').'"', false)
+            ->assertSee('href="'.route('pages.features').'"', false)
+            ->assertSee('href="'.route('pages.faq').'"', false);
     }
 
     public function test_authenticated_user_and_admin_see_personal_navigation_and_action_forms_on_landing_page(): void
