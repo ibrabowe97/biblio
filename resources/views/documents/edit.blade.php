@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Modifier '.$document->title.' — BiblioHub')
+@section('title', 'Modifier '.$document->title.' — '.$brand->name())
 @section('page_title', 'Modifier le document')
 
 @section('content')

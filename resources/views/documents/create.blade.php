@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Publier un document — BiblioHub')
+@section('title', 'Publier un document — '.$brand->name())
 @section('page_title', 'Publier un document')
 
 @section('content')
@@ -94,7 +94,7 @@
                                         class="mt-0.5 rounded border-slate-300 text-indigo-600"
                                     >
                                     <span>
-                                        J’ai lu et j’accepte les CGU et les Conditions de Service de BiblioHub (version {{ \App\Models\User::CURRENT_TERMS_VERSION }}).
+                                        J’ai lu et j’accepte les CGU et les Conditions de Service de {{ $brand->name() }} (version {{ \App\Models\User::CURRENT_TERMS_VERSION }}).
                                     </span>
                                 </label>
                                 <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
@@ -201,7 +201,7 @@
                             class="mt-0.5 rounded border-slate-300 text-indigo-600"
                         >
                         <span>
-                            J’atteste sur l’honneur que ce document relève du domaine public ou de la licence libre sélectionnée et que je dispose des droits nécessaires pour le diffuser sur BiblioHub.
+                            J’atteste sur l’honneur que ce document relève du domaine public ou de la licence libre sélectionnée et que je dispose des droits nécessaires pour le diffuser sur {{ $brand->name() }}.
                         </span>
                     </label>
                 </div>

@@ -9,7 +9,6 @@
     'emptyLabel' => 'Toutes les options',
     'id' => null,
     'errorKey' => null,
-    'controlClass' => null,
     'theme' => 'default',
 ])
 
@@ -61,20 +60,29 @@
     })->values()->all();
 
     $isAutocomplete = count($normalizedOptions) > 10;
-    $isEditorial = $theme === 'editorial';
-    $defaultSelectClass = $isEditorial
-        ? 'w-full rounded-lg border border-hairline bg-paper px-3 py-2 text-[13.5px] text-ink focus:bg-white focus:border-editorial/50 focus:outline-none focus:ring-4 focus:ring-editorial/5 transition-all'
-        : 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100';
-    $defaultInputClass = $isEditorial
-        ? 'w-full rounded-lg border border-hairline bg-paper pl-3 pr-8 py-2 text-[13.5px] text-ink placeholder:text-muted/60 focus:bg-white focus:border-editorial/50 focus:outline-none focus:ring-4 focus:ring-editorial/5 transition-all'
-        : 'w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-9 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100';
-    $resolvedSelectClass = $controlClass ?: $defaultSelectClass;
-    $resolvedInputClass = $controlClass ? $controlClass.' pr-9' : $defaultInputClass;
-    $listboxBorderClass = $isEditorial ? 'rounded-xl border-hairline' : 'rounded-xl border-slate-200';
-    $optionSelectedClass = $isEditorial ? 'font-medium text-editorial bg-editorial/5' : 'font-semibold text-indigo-700 bg-indigo-50';
-    $optionEmptySelectedClass = $isEditorial ? 'font-medium text-editorial bg-editorial/5' : 'font-semibold text-indigo-700 bg-indigo-50/60';
-    $optionHighlightClass = $isEditorial ? 'bg-paper text-ink' : 'bg-indigo-50/80 text-indigo-900';
-    $optionIdleClass = $isEditorial ? 'text-muted hover:bg-paper hover:text-ink' : 'text-slate-700 hover:bg-slate-50';
+    $styles = $theme === 'editorial'
+        ? [
+            'select' => 'w-full rounded-lg border border-hairline bg-paper px-3 py-2 text-[13.5px] text-ink focus:bg-white focus:border-editorial/50 focus:outline-none focus:ring-4 focus:ring-editorial/5 transition-all',
+            'input' => 'w-full rounded-lg border border-hairline bg-paper pl-3 pr-8 py-2 text-[13.5px] text-ink placeholder:text-muted/60 focus:bg-white focus:border-editorial/50 focus:outline-none focus:ring-4 focus:ring-editorial/5 transition-all',
+            'listbox' => 'rounded-xl border-hairline',
+            'emptyBase' => 'text-muted hover:bg-paper',
+            'emptySelected' => 'font-medium text-editorial bg-editorial/5',
+            'optionSelected' => 'font-medium text-editorial bg-editorial/5',
+            'optionUnselected' => 'text-ink',
+            'optionHighlight' => 'bg-paper text-ink',
+            'optionIdle' => 'text-muted hover:bg-paper hover:text-ink',
+        ]
+        : [
+            'select' => 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100',
+            'input' => 'w-full rounded-xl border border-slate-300 bg-white pl-3.5 pr-9 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100',
+            'listbox' => 'rounded-xl border-slate-200',
+            'emptyBase' => 'text-slate-500 hover:bg-slate-50',
+            'emptySelected' => 'font-semibold text-indigo-700 bg-indigo-50/60',
+            'optionSelected' => 'font-semibold text-indigo-700 bg-indigo-50',
+            'optionUnselected' => 'text-slate-700',
+            'optionHighlight' => 'bg-indigo-50/80 text-indigo-900',
+            'optionIdle' => 'text-slate-700 hover:bg-slate-50',
+        ];
 
     $alpineConfig = [
         'options' => $normalizedOptions,
@@ -101,7 +109,7 @@
             name="{{ $name }}"
             data-smart-select="native"
             @if ($required) required @endif
-            class="{{ $resolvedSelectClass }}"
+            class="{{ $styles['select'] }}"
         >
             @if ($allowEmpty)
                 <option value="">{{ $emptyLabel }}</option>
@@ -137,7 +145,7 @@
                     aria-autocomplete="list"
                     aria-controls="{{ $componentId }}-listbox"
                     @if ($required) required @endif
-                    class="{{ $resolvedInputClass }}"
+                    class="{{ $styles['input'] }}"
                     :class="invalidError ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-100' : ''"
                 >
 
@@ -158,7 +166,7 @@
                 role="listbox"
                 x-show="open"
                 x-transition.opacity
-                class="absolute z-30 mt-1 w-full max-h-60 overflow-auto border bg-white py-1 shadow-lg text-sm {{ $listboxBorderClass }}"
+                class="absolute z-30 mt-1 w-full max-h-60 overflow-auto border bg-white py-1 shadow-lg text-sm {{ $styles['listbox'] }}"
                 style="display: none;"
             >
                 @if ($allowEmpty)
@@ -166,8 +174,8 @@
                         type="button"
                         role="option"
                         @mousedown.prevent="clearSelection()"
-                        class="w-full text-left px-3.5 py-2 {{ $isEditorial ? 'text-muted hover:bg-paper' : 'text-slate-500 hover:bg-slate-50' }}"
-                        :class="selectedId === '' ? '{{ $optionEmptySelectedClass }}' : ''"
+                        class="w-full text-left px-3.5 py-2 {{ $styles['emptyBase'] }}"
+                        :class="selectedId === '' ? '{{ $styles['emptySelected'] }}' : ''"
                     >
                         {{ $emptyLabel }}
                     </button>
@@ -181,8 +189,8 @@
                         @mouseenter="highlightedIndex = index"
                         class="w-full text-left px-3.5 py-2 transition-colors"
                         :class="[
-                            String(option.id) === String(selectedId) ? '{{ $optionSelectedClass }}' : '{{ $isEditorial ? 'text-ink' : 'text-slate-700' }}',
-                            highlightedIndex === index ? '{{ $optionHighlightClass }}' : '{{ $optionIdleClass }}',
+                            String(option.id) === String(selectedId) ? '{{ $styles['optionSelected'] }}' : '{{ $styles['optionUnselected'] }}',
+                            highlightedIndex === index ? '{{ $styles['optionHighlight'] }}' : '{{ $styles['optionIdle'] }}',
                         ]"
                         x-text="option.label"
                     ></button>

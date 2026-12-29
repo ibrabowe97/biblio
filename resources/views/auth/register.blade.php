@@ -1,10 +1,10 @@
 @extends('layouts.guest')
 
-@section('title', 'Inscription — BiblioHub')
+@section('title', 'Inscription — '.$brand->name())
 
 @section('content')
     <h1 class="text-xl font-bold text-slate-900">Créer un compte</h1>
-    <p class="mt-1 text-sm text-slate-500">Rejoignez la bibliothèque numérique collaborative BiblioHub.</p>
+    <p class="mt-1 text-sm text-slate-500">Rejoignez la bibliothèque numérique collaborative {{ $brand->name() }}.</p>
 
     <form method="POST" action="{{ route('register.store') }}" class="mt-6 space-y-4">
         @csrf

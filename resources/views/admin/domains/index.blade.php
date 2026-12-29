@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Domaines — Administration BiblioHub')
+@section('title', 'Domaines — Administration '.$brand->name())
 @section('page_title', 'Référentiel des domaines')
 
 @section('topbar_actions')

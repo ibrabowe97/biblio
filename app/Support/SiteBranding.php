@@ -72,11 +72,6 @@ class SiteBranding
         return $this->name;
     }
 
-    public function hasCustomLogo(): bool
-    {
-        return $this->logoPath !== null;
-    }
-
     public function logoUrl(): ?string
     {
         if ($this->logoPath === null) {

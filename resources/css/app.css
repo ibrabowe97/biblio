@@ -44,11 +44,6 @@
     background: #94A3B8;
 }
 
-/* Effet de tranche de livre subtil sur les couvertures */
-.book-spine {
-    box-shadow: inset 10px 0 18px -6px rgba(0, 0, 0, 0.25), inset 2px 0 3px rgba(255, 255, 255, 0.25);
-}
-
 /* Rendu réaliste de couverture éditoriale (landing page) */
 .book-cover {
     position: relative;

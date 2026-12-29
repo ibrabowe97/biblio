@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Conditions de Service (ToS) — BiblioHub')
+@section('title', 'Conditions de Service (ToS) — '.$brand->name())
 @section('page_title', 'Conditions de Service (ToS)')
 
 @section('content')
@@ -8,7 +8,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div>
                 <h2 class="text-xl font-bold text-slate-900">Conditions de Service</h2>
-                <p class="mt-1 text-sm text-slate-500">Version {{ $termsVersion }} — Engagements de publication BiblioHub</p>
+                <p class="mt-1 text-sm text-slate-500">Version {{ $termsVersion }} — Engagements de publication {{ $brand->name() }}</p>
             </div>
             <a href="{{ route('legal.cgu') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
                 ← Consulter les CGU
@@ -35,7 +35,7 @@
             <h3 class="text-base font-semibold text-slate-900">3. Disponibilité et sécurité</h3>
             <p>
                 Les fichiers PDF déposés sont conservés sur un stockage privé et diffusés via le lecteur intégré sécurisé de
-                BiblioHub. L’administration se réserve le droit de retirer sans préavis tout document signalé ou non conforme.
+                {{ $brand->name() }}. L’administration se réserve le droit de retirer sans préavis tout document signalé ou non conforme.
             </p>
         </section>
 

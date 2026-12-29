@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Conditions Générales d’Utilisation (CGU) — BiblioHub')
+@section('title', 'Conditions Générales d’Utilisation (CGU) — '.$brand->name())
 @section('page_title', 'Conditions Générales d’Utilisation (CGU)')
 
 @section('content')
@@ -8,7 +8,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div>
                 <h2 class="text-xl font-bold text-slate-900">Conditions Générales d’Utilisation</h2>
-                <p class="mt-1 text-sm text-slate-500">Version {{ $termsVersion }} — Plateforme collaborative BiblioHub</p>
+                <p class="mt-1 text-sm text-slate-500">Version {{ $termsVersion }} — Plateforme collaborative {{ $brand->name() }}</p>
             </div>
             <a href="{{ route('legal.tos') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
                 Consulter les Conditions de Service (ToS) →
@@ -18,7 +18,7 @@
         <section class="space-y-2 text-sm text-slate-700 leading-relaxed">
             <h3 class="text-base font-semibold text-slate-900">1. Objet de la plateforme</h3>
             <p>
-                BiblioHub est une bibliothèque numérique collaborative dédiée à la lecture, au partage et à la valorisation
+                {{ $brand->name() }} est une bibliothèque numérique collaborative dédiée à la lecture, au partage et à la valorisation
                 de documents éducatifs, scientifiques et culturels librement diffusables au format PDF.
             </p>
         </section>
@@ -35,7 +35,7 @@
         <section class="space-y-2 text-sm text-slate-700 leading-relaxed">
             <h3 class="text-base font-semibold text-slate-900">3. Droits d’auteur et licences libres</h3>
             <p>
-                Tout document déposé sur BiblioHub doit relever du domaine public ou d’une licence libre autorisant sa diffusion
+                Tout document déposé sur {{ $brand->name() }} doit relever du domaine public ou d’une licence libre autorisant sa diffusion
                 (par exemple Creative Commons, Licence Ouverte ou autorisation explicite de l’ayant droit). L’auteur du dépôt
                 atteste sur l’honneur détenir les droits nécessaires à la publication.
             </p>

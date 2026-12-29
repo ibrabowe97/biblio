@@ -5,7 +5,6 @@
 
 @php
     $palette = \App\Support\BookCoverTheme::editorialPaletteForDocument($document);
-    $isHero = $size === 'hero';
     $isThumb = $size === 'thumb';
     $isDetail = $size === 'detail';
     $paddingClass = match ($size) {

@@ -4,7 +4,7 @@
 ])
 
 @php
-    $branding = $brand ?? \App\Support\SiteBranding::current();
+    $branding = $brand ?? app(\App\Support\SiteBranding::class);
     $targetHref = $href ?? ($variant === 'admin' ? route('admin.dashboard') : route('home'));
     $logoUrl = $branding->logoUrl();
 @endphp
@@ -39,20 +39,6 @@
         <div class="min-w-0">
             <span class="font-editorial font-semibold text-ink text-[20px] tracking-[-0.01em] leading-none block truncate">{{ $branding->name() }}</span>
             <span class="text-[11px] font-medium text-muted tracking-wide block mt-0.5 truncate">{{ $branding->sidebarTagline() }}</span>
-        </div>
-    </a>
-@elseif ($variant === 'guest')
-    <a href="{{ $targetHref }}" {{ $attributes->merge(['class' => 'flex items-center justify-center gap-2.5 mb-8']) }}>
-        @if ($logoUrl)
-            <img src="{{ $logoUrl }}" alt="{{ $branding->logoAlt() }}" class="w-10 h-10 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0">
-        @else
-            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200 shrink-0">
-                <i data-lucide="{{ $branding->logoIcon() }}" class="w-5 h-5"></i>
-            </div>
-        @endif
-        <div>
-            <span class="font-bold text-slate-900 text-xl tracking-tight leading-none block">{{ $branding->name() }}</span>
-            <span class="text-[11px] font-medium text-slate-400 tracking-wide">{{ $branding->sidebarTagline() }}</span>
         </div>
     </a>
 @elseif ($variant === 'admin')

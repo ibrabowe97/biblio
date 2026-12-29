@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', "Nouvelle maison d'édition — Administration BiblioHub")
+@section('title', "Nouvelle maison d'édition — Administration ".$brand->name())
 @section('page_title', "Nouvelle maison d'édition")
 
 @section('content')

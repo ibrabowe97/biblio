@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Licences — Administration BiblioHub')
+@section('title', 'Licences — Administration '.$brand->name())
 @section('page_title', 'Référentiel des licences')
 
 @section('topbar_actions')

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DocumentStatus;
 use Database\Factories\DomainFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,6 +33,18 @@ class Domain extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * @param  Builder<Domain>  $query
+     * @return Builder<Domain>
+     */
+    public function scopeWithApprovedDocumentsCount(Builder $query): Builder
+    {
+        return $query
+            ->withCount(['documents' => fn (Builder $subQuery): Builder => $subQuery->where('status', DocumentStatus::Approved->value)])
+            ->orderByDesc('documents_count')
+            ->orderBy('name');
     }
 
     /**

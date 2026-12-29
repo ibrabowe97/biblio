@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Vérification de votre adresse e-mail — BiblioHub')
+@section('title', 'Vérification de votre adresse e-mail — '.$brand->name())
 @section('page_title', 'Vérification de votre adresse e-mail')
 
 @section('content')
@@ -8,7 +8,7 @@
         <div>
             <h2 class="text-lg font-bold text-slate-900">Vérification de votre adresse e-mail</h2>
             <p class="mt-1 text-sm text-slate-600">
-                Une adresse e-mail vérifiée est indispensable pour publier des documents sur BiblioHub et recevoir les retours de modération.
+                Une adresse e-mail vérifiée est indispensable pour publier des documents sur {{ $brand->name() }} et recevoir les retours de modération.
             </p>
         </div>
 

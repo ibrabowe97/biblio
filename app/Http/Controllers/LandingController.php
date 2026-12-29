@@ -2,24 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\DocumentStatus;
 use App\Models\Document;
 use App\Models\Domain;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class LandingController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
     {
-        $heroDocuments = Document::query()
-            ->approved()
-            ->with(['domain', 'publisher', 'license'])
-            ->latest()
-            ->take(5)
-            ->get();
-
         $featuredDocuments = Document::query()
             ->approved()
             ->with(['domain', 'publisher', 'license', 'user'])
@@ -29,15 +20,21 @@ class LandingController extends Controller
             ->take(6)
             ->get();
 
+        $heroDocuments = $featuredDocuments
+            ->take(5)
+            ->values();
+
         $domainsWithApprovedCounts = Domain::query()
             ->active()
-            ->withCount(['documents' => fn ($query) => $query->where('status', DocumentStatus::Approved->value)])
-            ->orderByDesc('documents_count')
-            ->orderBy('name')
+            ->withApprovedDocumentsCount()
             ->get();
 
         $featuredDomains = $domainsWithApprovedCounts
             ->take(5)
+            ->values();
+
+        $footerDomains = $domainsWithApprovedCounts
+            ->take(3)
             ->values();
 
         $user = Auth::user();
@@ -53,6 +50,7 @@ class LandingController extends Controller
             'heroDocuments' => $heroDocuments,
             'featuredDocuments' => $featuredDocuments,
             'featuredDomains' => $featuredDomains,
+            'footerDomains' => $footerDomains,
             'stats' => $stats,
             'userReadingListIds' => $userReadingListIds,
             'userFavoriteIds' => $userFavoriteIds,

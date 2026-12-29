@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Modération : '.$document->title.' — BiblioHub')
+@section('title', 'Modération : '.$document->title.' — '.$brand->name())
 @section('page_title', 'Modération du document')
 
 @push('head')

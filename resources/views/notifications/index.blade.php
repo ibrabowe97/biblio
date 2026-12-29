@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Mes notifications — BiblioHub')
+@section('title', 'Mes notifications — '.$brand->name())
 @section('page_title', 'Mes notifications')
 
 @section('topbar_actions')

@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Modifier : '.$document->title.' — Administration BiblioHub')
+@section('title', 'Modifier : '.$document->title.' — Administration '.$brand->name())
 @section('page_title', 'Modifier le document avant validation')
 
 @section('topbar_actions')

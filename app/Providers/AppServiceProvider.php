@@ -2,11 +2,10 @@
 
 namespace App\Providers;
 
-use App\Enums\DocumentStatus;
 use App\Http\View\Composers\NotificationComposer;
+use App\Http\View\Composers\PublicLayoutComposer;
 use App\Http\View\Composers\SidebarComposer;
 use App\Models\Document;
-use App\Models\Domain;
 use App\Models\User;
 use App\Policies\AdminUserPolicy;
 use App\Policies\DocumentPolicy;
@@ -20,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->scoped(SiteBranding::class, fn (): SiteBranding => SiteBranding::current());
     }
 
     public function boot(): void
@@ -29,23 +28,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, AdminUserPolicy::class);
 
         View::composer('*', function (IlluminateView $view): void {
-            $view->with('brand', SiteBranding::current());
+            $view->with('brand', $this->app->make(SiteBranding::class));
         });
 
-        View::composer('layouts.public', function (IlluminateView $view): void {
-            if (! $view->offsetExists('footerDomains')) {
-                $view->with(
-                    'footerDomains',
-                    Domain::query()
-                        ->active()
-                        ->withCount(['documents' => fn ($query) => $query->where('status', DocumentStatus::Approved->value)])
-                        ->orderByDesc('documents_count')
-                        ->orderBy('name')
-                        ->take(3)
-                        ->get(),
-                );
-            }
-        });
+        View::composer('layouts.public', PublicLayoutComposer::class);
 
         View::composer(
             ['layouts.app', 'components.sidebar', 'catalog.index', 'reading-list.index', 'favorites.index'],

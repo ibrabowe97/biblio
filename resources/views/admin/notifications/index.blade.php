@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Notifications — Administration BiblioHub')
+@section('title', 'Notifications — Administration '.$brand->name())
 @section('page_title', 'Notifications administrateur')
 
 @section('topbar_actions')

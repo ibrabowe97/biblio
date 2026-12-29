@@ -1,10 +1,10 @@
 @extends('layouts.guest')
 
-@section('title', 'Connexion — BiblioHub')
+@section('title', 'Connexion — '.$brand->name())
 
 @section('content')
     <h1 class="text-xl font-bold text-slate-900">Connexion</h1>
-    <p class="mt-1 text-sm text-slate-500">Accédez à votre espace personnel BiblioHub.</p>
+    <p class="mt-1 text-sm text-slate-500">Accédez à votre espace personnel {{ $brand->name() }}.</p>
 
     <form method="POST" action="{{ route('login.store') }}" class="mt-6 space-y-4">
         @csrf

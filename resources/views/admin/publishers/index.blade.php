@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', "Maisons d'édition — Administration BiblioHub")
+@section('title', "Maisons d'édition — Administration ".$brand->name())
 @section('page_title', "Référentiel des maisons d'édition")
 
 @section('topbar_actions')

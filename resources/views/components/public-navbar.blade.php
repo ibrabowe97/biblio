@@ -8,6 +8,14 @@
     $containerClass = $hasSidebar
         ? 'w-full px-4 sm:px-6 lg:px-8'
         : 'max-w-6xl mx-auto px-5 sm:px-8';
+
+    $navItems = [
+        ['label' => 'Accueil', 'href' => route('home'), 'active' => request()->routeIs('home')],
+        ['label' => 'Catalogue', 'href' => route('catalog.index'), 'active' => request()->routeIs('catalog.*')],
+        ['label' => 'Fonctionnalités', 'href' => route('pages.features'), 'active' => request()->routeIs('pages.features')],
+        ['label' => 'Comment ça marche', 'href' => route('pages.how-it-works'), 'active' => request()->routeIs('pages.how-it-works')],
+        ['label' => 'FAQ', 'href' => route('pages.faq'), 'active' => request()->routeIs('pages.faq')],
+    ];
 @endphp
 
 <!-- ==================== EN-TÊTE STICKY PARTAGÉ (68px) ==================== -->
@@ -31,41 +39,15 @@
 
         <!-- Navigation centrale : identique sur toutes les pages publiques et le catalogue -->
         <nav class="hidden md:flex items-center gap-6 lg:gap-7 text-[14px]" aria-label="Navigation principale">
-            <a
-                href="{{ route('home') }}"
-                class="transition-colors whitespace-nowrap {{ request()->routeIs('home') ? 'text-ink font-medium' : 'text-muted hover:text-ink' }}"
-                @if (request()->routeIs('home')) aria-current="page" @endif
-            >
-                Accueil
-            </a>
-            <a
-                href="{{ route('catalog.index') }}"
-                class="transition-colors whitespace-nowrap {{ request()->routeIs('catalog.*') ? 'text-ink font-medium' : 'text-muted hover:text-ink' }}"
-                @if (request()->routeIs('catalog.*')) aria-current="page" @endif
-            >
-                Catalogue
-            </a>
-            <a
-                href="{{ route('pages.features') }}"
-                class="transition-colors whitespace-nowrap {{ request()->routeIs('pages.features') ? 'text-ink font-medium' : 'text-muted hover:text-ink' }}"
-                @if (request()->routeIs('pages.features')) aria-current="page" @endif
-            >
-                Fonctionnalités
-            </a>
-            <a
-                href="{{ route('pages.how-it-works') }}"
-                class="transition-colors whitespace-nowrap {{ request()->routeIs('pages.how-it-works') ? 'text-ink font-medium' : 'text-muted hover:text-ink' }}"
-                @if (request()->routeIs('pages.how-it-works')) aria-current="page" @endif
-            >
-                Comment ça marche
-            </a>
-            <a
-                href="{{ route('pages.faq') }}"
-                class="transition-colors whitespace-nowrap {{ request()->routeIs('pages.faq') ? 'text-ink font-medium' : 'text-muted hover:text-ink' }}"
-                @if (request()->routeIs('pages.faq')) aria-current="page" @endif
-            >
-                FAQ
-            </a>
+            @foreach ($navItems as $item)
+                <a
+                    href="{{ $item['href'] }}"
+                    class="transition-colors whitespace-nowrap {{ $item['active'] ? 'text-ink font-medium' : 'text-muted hover:text-ink' }}"
+                    @if ($item['active']) aria-current="page" @endif
+                >
+                    {{ $item['label'] }}
+                </a>
+            @endforeach
         </nav>
 
         <!-- Actions droite -->
@@ -123,11 +105,15 @@
         style="display: none;"
     >
         <div class="flex flex-col space-y-2.5 text-[15px]">
-            <a href="{{ route('home') }}" class="py-1 {{ request()->routeIs('home') ? 'text-ink font-medium' : 'text-muted hover:text-ink' }}">Accueil</a>
-            <a href="{{ route('catalog.index') }}" class="py-1 {{ request()->routeIs('catalog.*') ? 'text-ink font-medium' : 'text-muted hover:text-ink' }}">Catalogue</a>
-            <a href="{{ route('pages.features') }}" class="py-1 {{ request()->routeIs('pages.features') ? 'text-ink font-medium' : 'text-muted hover:text-ink' }}">Fonctionnalités</a>
-            <a href="{{ route('pages.how-it-works') }}" class="py-1 {{ request()->routeIs('pages.how-it-works') ? 'text-ink font-medium' : 'text-muted hover:text-ink' }}">Comment ça marche</a>
-            <a href="{{ route('pages.faq') }}" class="py-1 {{ request()->routeIs('pages.faq') ? 'text-ink font-medium' : 'text-muted hover:text-ink' }}">FAQ</a>
+            @foreach ($navItems as $item)
+                <a
+                    href="{{ $item['href'] }}"
+                    class="py-1 {{ $item['active'] ? 'text-ink font-medium' : 'text-muted hover:text-ink' }}"
+                    @if ($item['active']) aria-current="page" @endif
+                >
+                    {{ $item['label'] }}
+                </a>
+            @endforeach
         </div>
         <div class="pt-4 border-t border-hairline flex items-center gap-3">
             @auth

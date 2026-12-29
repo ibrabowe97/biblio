@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Lecture : '.$document->title.' — BiblioHub')
+@section('title', 'Lecture : '.$document->title.' — '.$brand->name())
 @section('page_title', $document->title)
 
 @push('head')

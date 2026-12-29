@@ -196,30 +196,65 @@ class LandingPageTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('SavoirLibre')
-            ->assertSee('branding/custom-logo.png', false);
+            ->assertSee('branding/custom-logo.png', false)
+            ->assertDontSee('BiblioHub');
 
         $this->get(route('pages.features'))
             ->assertOk()
             ->assertSee('SavoirLibre')
-            ->assertSee('branding/custom-logo.png', false);
+            ->assertSee('branding/custom-logo.png', false)
+            ->assertDontSee('BiblioHub');
 
         // Front-office app sidebar layout (/catalogue)
         $this->get(route('catalog.index'))
             ->assertOk()
             ->assertSee('SavoirLibre')
-            ->assertSee('branding/custom-logo.png', false);
+            ->assertSee('branding/custom-logo.png', false)
+            ->assertDontSee('BiblioHub');
 
-        // Guest auth layout (/connexion)
+        // Guest auth layouts (/connexion, /inscription) and legal pages
         $this->get(route('login'))
             ->assertOk()
             ->assertSee('SavoirLibre')
-            ->assertSee('branding/custom-logo.png', false);
+            ->assertSee('branding/custom-logo.png', false)
+            ->assertDontSee('BiblioHub');
+
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertSee('SavoirLibre')
+            ->assertDontSee('BiblioHub');
+
+        $this->get(route('legal.cgu'))
+            ->assertOk()
+            ->assertSee('SavoirLibre')
+            ->assertDontSee('BiblioHub');
+
+        $this->get(route('legal.tos'))
+            ->assertOk()
+            ->assertSee('SavoirLibre')
+            ->assertDontSee('BiblioHub');
 
         // Back-office admin layout (/admin)
         $this->actingAs($admin)
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('SavoirLibre Admin')
-            ->assertSee('branding/custom-logo.png', false);
+            ->assertSee('branding/custom-logo.png', false)
+            ->assertDontSee('BiblioHub');
+    }
+
+    public function test_landing_page_reuses_queried_documents_and_domains_for_hero_and_footer(): void
+    {
+        $domains = Domain::factory()->count(4)->create();
+        Document::factory()->approved()->count(6)->create([
+            'domain_id' => $domains->first()->id,
+        ]);
+
+        $response = $this->get(route('home'));
+
+        $response->assertOk();
+        $response->assertViewHas('heroDocuments', fn ($hero) => $hero->count() === 5);
+        $response->assertViewHas('featuredDocuments', fn ($featured) => $featured->count() === 6);
+        $response->assertViewHas('footerDomains', fn ($footer) => $footer->count() === 3);
     }
 }

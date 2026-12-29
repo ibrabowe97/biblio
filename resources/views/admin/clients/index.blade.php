@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Comptes clients — Administration BiblioHub')
+@section('title', 'Comptes clients — Administration '.$brand->name())
 @section('page_title', 'Gestion des comptes clients')
 
 @section('content')
@@ -139,7 +139,7 @@
                                         <x-confirm-modal
                                             id="reactivate-client-{{ $client->id }}"
                                             title="Réactiver {{ $client->name }}"
-                                            description="Ce compte client redeviendra actif et pourra de nouveau se connecter à BiblioHub."
+                                            :description="'Ce compte client redeviendra actif et pourra de nouveau se connecter à '.$brand->name().'.'"
                                             :action="route('admin.clients.reactivate', $client)"
                                             method="POST"
                                             trigger-label="Réactiver"

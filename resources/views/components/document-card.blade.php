@@ -2,6 +2,9 @@
     'document',
     'inReadingList' => null,
     'isFavorite' => null,
+    'showDescription' => true,
+    'headingTag' => 'h2',
+    'readLabel' => 'Lire le PDF',
 ])
 
 @php
@@ -11,6 +14,7 @@
     $favIds = $userFavoriteIds ?? [];
     $isInReadingList = $inReadingList ?? in_array($document->id, $readingIds, true);
     $isInFavorites = $isFavorite ?? in_array($document->id, $favIds, true);
+    $resolvedHeadingTag = in_array($headingTag, ['h2', 'h3', 'h4'], true) ? $headingTag : 'h2';
 @endphp
 
 <article class="group bg-white border border-hairline rounded-xl p-5 flex flex-col justify-between hover:border-ink/25 transition-colors">
@@ -31,11 +35,11 @@
         </div>
 
         <!-- Titre & auteur -->
-        <h2 class="font-editorial text-[20px] text-ink leading-snug group-hover:text-editorial transition-colors line-clamp-2">
+        <{{ $resolvedHeadingTag }} class="font-editorial text-[20px] text-ink leading-snug group-hover:text-editorial transition-colors line-clamp-2">
             <a href="{{ route('documents.show', $document) }}" class="focus:outline-none">
                 {{ $document->title }}
             </a>
-        </h2>
+        </{{ $resolvedHeadingTag }}>
 
         <p class="text-[13.5px] text-muted mt-1.5 truncate">
             {{ $document->author }}
@@ -44,7 +48,7 @@
             @endif
         </p>
 
-        @if ($document->description)
+        @if ($showDescription && $document->description)
             <p class="text-[13px] text-muted/90 mt-2.5 line-clamp-2 leading-relaxed">
                 {{ $document->description }}
             </p>
@@ -65,7 +69,7 @@
             class="flex-1 py-2 px-3 rounded-lg bg-paper hover:bg-editorial hover:text-white border border-hairline hover:border-editorial text-ink text-[13px] font-medium flex items-center justify-center gap-1.5 transition-colors"
         >
             <i data-lucide="book-open-check" stroke-width="1.6" class="w-3.5 h-3.5"></i>
-            <span>Lire le PDF</span>
+            <span>{{ $readLabel }}</span>
         </a>
 
         @auth
