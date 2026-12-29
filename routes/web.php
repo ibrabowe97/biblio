@@ -1,14 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\AccountController;
-use App\Http\Controllers\Admin\AdminUserController;
-use App\Http\Controllers\Admin\ClientController;
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\DocumentModerationController;
-use App\Http\Controllers\Admin\DomainController;
-use App\Http\Controllers\Admin\LicenseController;
-use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
-use App\Http\Controllers\Admin\PublisherController;
 use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -24,6 +15,11 @@ use App\Http\Controllers\ReadingHistoryController;
 use App\Http\Controllers\ReadingListController;
 use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
+
+// Portail d'administration & Back-Office (garde "admin" isolé — ADR 0001).
+// Chargé avant les routes publiques pour que le mode "subdomain" prenne
+// le pas sur les chemins publics homonymes.
+require base_path('routes/admin.php');
 
 // Page d'accueil publique (Landing page)
 Route::get('/', [LandingController::class, 'index'])->name('home');
@@ -97,64 +93,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
         ->middleware('throttle:6,1')
         ->name('verification.send');
-});
-
-// Espace d'administration (Back-Office)
-Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-
-    Route::get('/clients', [ClientController::class, 'index'])->name('clients.index');
-    Route::post('/clients/{client}/suspendre', [ClientController::class, 'suspend'])->name('clients.suspend');
-    Route::post('/clients/{client}/reactiver', [ClientController::class, 'reactivate'])->name('clients.reactivate');
-    Route::post('/clients/{client}/archiver', [ClientController::class, 'archive'])->name('clients.archive');
-    Route::delete('/clients/{client}', [ClientController::class, 'destroy'])->name('clients.destroy');
-
-    Route::get('/admins', [AdminUserController::class, 'index'])->name('admins.index');
-    Route::get('/admins/creer', [AdminUserController::class, 'create'])->name('admins.create');
-    Route::post('/admins', [AdminUserController::class, 'store'])->name('admins.store');
-    Route::get('/admins/{admin}/modifier', [AdminUserController::class, 'edit'])->name('admins.edit');
-    Route::put('/admins/{admin}', [AdminUserController::class, 'update'])->name('admins.update');
-    Route::post('/admins/{admin}/suspendre', [AdminUserController::class, 'suspend'])->name('admins.suspend');
-    Route::post('/admins/{admin}/reactiver', [AdminUserController::class, 'reactivate'])->name('admins.reactivate');
-    Route::delete('/admins/{admin}', [AdminUserController::class, 'destroy'])->name('admins.destroy');
-
-    Route::get('/account', [AccountController::class, 'show'])->name('account.show');
-    Route::put('/account', [AccountController::class, 'update'])->name('account.update');
-    Route::put('/account/mot-de-passe', [AccountController::class, 'updatePassword'])->name('account.password');
-
-    Route::get('/domains', [DomainController::class, 'index'])->name('domains.index');
-    Route::get('/domains/creer', [DomainController::class, 'create'])->name('domains.create');
-    Route::post('/domains', [DomainController::class, 'store'])->name('domains.store');
-    Route::get('/domains/{domain}/modifier', [DomainController::class, 'edit'])->name('domains.edit');
-    Route::put('/domains/{domain}', [DomainController::class, 'update'])->name('domains.update');
-    Route::delete('/domains/{domain}', [DomainController::class, 'destroy'])->name('domains.destroy');
-
-    Route::get('/publishers', [PublisherController::class, 'index'])->name('publishers.index');
-    Route::get('/publishers/creer', [PublisherController::class, 'create'])->name('publishers.create');
-    Route::post('/publishers', [PublisherController::class, 'store'])->name('publishers.store');
-    Route::get('/publishers/{publisher}/modifier', [PublisherController::class, 'edit'])->name('publishers.edit');
-    Route::put('/publishers/{publisher}', [PublisherController::class, 'update'])->name('publishers.update');
-    Route::delete('/publishers/{publisher}', [PublisherController::class, 'destroy'])->name('publishers.destroy');
-
-    Route::get('/licenses', [LicenseController::class, 'index'])->name('licenses.index');
-    Route::get('/licenses/creer', [LicenseController::class, 'create'])->name('licenses.create');
-    Route::post('/licenses', [LicenseController::class, 'store'])->name('licenses.store');
-    Route::get('/licenses/{license}/modifier', [LicenseController::class, 'edit'])->name('licenses.edit');
-    Route::put('/licenses/{license}', [LicenseController::class, 'update'])->name('licenses.update');
-    Route::delete('/licenses/{license}', [LicenseController::class, 'destroy'])->name('licenses.destroy');
-
-    Route::get('/documents', [DocumentModerationController::class, 'index'])->name('documents.index');
-    Route::get('/documents/{document}', [DocumentModerationController::class, 'show'])->name('documents.show');
-    Route::get('/documents/{document}/modifier', [DocumentModerationController::class, 'edit'])->name('documents.edit');
-    Route::put('/documents/{document}', [DocumentModerationController::class, 'update'])->name('documents.update');
-    Route::delete('/documents/{document}', [DocumentModerationController::class, 'destroy'])->name('documents.destroy');
-    Route::post('/documents/{document}/approuver', [DocumentModerationController::class, 'approve'])->name('documents.approve');
-    Route::post('/documents/{document}/rejeter', [DocumentModerationController::class, 'reject'])->name('documents.reject');
-    Route::post('/documents/{document}/demander-modifications', [DocumentModerationController::class, 'requestChanges'])->name('documents.request-changes');
-
-    Route::get('/notifications', [AdminNotificationController::class, 'index'])->name('notifications.index');
-    Route::post('/notifications/{notification}/lire', [AdminNotificationController::class, 'markAsRead'])->name('notifications.read');
-    Route::post('/notifications/tout-lire', [AdminNotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
 });
 
 // Consultation publique d'un document et lecteur PDF sécurisé

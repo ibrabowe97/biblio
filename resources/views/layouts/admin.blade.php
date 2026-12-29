@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Administration — '.$brand->name())</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -200,7 +201,7 @@
                             id="modal-admin-logout"
                             title="Quitter l'administration"
                             description="Voulez-vous vraiment vous déconnecter de votre session administrateur ?"
-                            :action="route('logout')"
+                            :action="route('admin.logout')"
                             method="POST"
                             trigger-label="Déconnexion"
                             trigger-icon="log-out"

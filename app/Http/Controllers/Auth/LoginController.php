@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
+use App\Support\IsolatedGuardSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,21 +24,19 @@ class LoginController extends Controller
         $credentials = $request->only('username', 'password');
         $remember = $request->boolean('remember');
 
-        if (! Auth::attempt($credentials, $remember)) {
+        if (! Auth::guard('web')->attempt($credentials, $remember)) {
             return back()
                 ->withErrors(['username' => 'Identifiants invalides. Vérifiez votre nom d\'utilisateur et votre mot de passe.'])
                 ->onlyInput('username');
         }
 
         /** @var User $user */
-        $user = Auth::user();
+        $user = Auth::guard('web')->user();
 
         if (! $user->isActive()) {
             $message = EnsureUserIsActive::inactiveAccountMessage($user);
 
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            IsolatedGuardSession::logout($request, 'web');
 
             return redirect()
                 ->route('login')
@@ -52,10 +51,7 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        Auth::logout();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        IsolatedGuardSession::logout($request, 'web');
 
         return redirect()
             ->route('catalog.index')

@@ -3,9 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Support\IsolatedGuardSession;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsActive
@@ -15,17 +15,18 @@ class EnsureUserIsActive
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // Le contrôle du compte actif côté Back-Office est assuré par le
+        // middleware "admin" sur le garde dédié (routes admin.*).
+        if ($request->routeIs('admin.*')) {
+            return $next($request);
+        }
+
         $user = $request->user();
 
         if ($user instanceof User && ! $user->isActive()) {
             $message = self::inactiveAccountMessage($user);
 
-            Auth::guard('web')->logout();
-
-            if ($request->hasSession()) {
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-            }
+            IsolatedGuardSession::logout($request, 'web');
 
             if ($request->expectsJson()) {
                 return response()->json([

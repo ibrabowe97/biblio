@@ -35,12 +35,12 @@ class FilterQuerySafetyRegressionTest extends TestCase
             'title' => 'Document Sécurisé Admin',
         ]);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get('/admin/documents?status[]=pending&q[]=x&domain[]=1&publisher[]=2')
             ->assertOk()
             ->assertSee($document->title);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get('/admin/clients?status[]=active&q[]=x')
             ->assertOk()
             ->assertSee($client->name);

@@ -32,7 +32,7 @@ class RegisterController extends Controller
             'status' => UserStatus::Active,
         ]);
 
-        Auth::login($user);
+        Auth::guard('web')->login($user);
         $request->session()->regenerate();
 
         return redirect()->route('catalog.index')->with('status', 'Bienvenue sur BiblioHub !');

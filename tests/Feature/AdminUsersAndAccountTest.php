@@ -25,20 +25,20 @@ class AdminUsersAndAccountTest extends TestCase
         ]);
 
         // List admins (must exclude clients)
-        $indexResponse = $this->actingAs($admin)->get(route('admin.admins.index'));
+        $indexResponse = $this->actingAs($admin, 'admin')->get(route('admin.admins.index'));
         $indexResponse->assertOk();
         $indexResponse->assertViewIs('admin.admins.index');
         $indexResponse->assertSee('Super Admin');
         $indexResponse->assertDontSee($client->username);
 
         // Create form
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.admins.create'))
             ->assertOk()
             ->assertViewIs('admin.admins.create');
 
         // Validation failure on duplicate username
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.admins.store'), [
                 'name' => 'Doublon',
                 'username' => 'super_admin',
@@ -49,7 +49,7 @@ class AdminUsersAndAccountTest extends TestCase
             ->assertSessionHasErrors('username');
 
         // Store valid admin with email (must be active, role=admin, email_verified_at set)
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.admins.store'), [
                 'name' => 'Nadia Modératrice',
                 'username' => 'nadia_mod',
@@ -82,11 +82,11 @@ class AdminUsersAndAccountTest extends TestCase
         $client = User::factory()->create();
 
         // Guard: non-admin target returns 404
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.admins.edit', $client))
             ->assertNotFound();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.admins.update', $client), [
                 'name' => 'Piraté',
                 'username' => $client->username,
@@ -95,14 +95,14 @@ class AdminUsersAndAccountTest extends TestCase
             ->assertNotFound();
 
         // Edit form loads for admin target
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.admins.edit', $otherAdmin))
             ->assertOk()
             ->assertViewIs('admin.admins.edit')
             ->assertSee('Ancien Nom');
 
         // Update without changing password
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.admins.update', $otherAdmin), [
                 'name' => 'Nouveau Nom',
                 'username' => 'nouveau_admin',
@@ -120,7 +120,7 @@ class AdminUsersAndAccountTest extends TestCase
         $this->assertTrue(Hash::check('InitialPass123!', $otherAdmin->password));
 
         // Update with new password
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.admins.update', $otherAdmin), [
                 'name' => 'Nouveau Nom',
                 'username' => 'nouveau_admin',
@@ -140,12 +140,12 @@ class AdminUsersAndAccountTest extends TestCase
         $otherAdmin = User::factory()->admin()->create();
 
         // Missing reason fails validation
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.admins.suspend', $otherAdmin), ['reason' => ''])
             ->assertSessionHasErrors('reason');
 
         // Suspend other admin
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.admins.suspend', $otherAdmin), [
                 'reason' => 'Pause temporaire des droits de modération.',
             ])
@@ -158,7 +158,7 @@ class AdminUsersAndAccountTest extends TestCase
         $this->assertNotNull($otherAdmin->suspended_at);
 
         // Reactivate other admin
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.admins.reactivate', $otherAdmin))
             ->assertRedirect(route('admin.admins.index'))
             ->assertSessionHas('status');
@@ -175,13 +175,13 @@ class AdminUsersAndAccountTest extends TestCase
         $otherAdmin = User::factory()->admin()->create();
 
         // UI renders delete modal for otherAdmin, NOT for self
-        $indexResponse = $this->actingAs($admin)->get(route('admin.admins.index'));
+        $indexResponse = $this->actingAs($admin, 'admin')->get(route('admin.admins.index'));
         $indexResponse->assertOk();
         $indexResponse->assertSee('delete-admin-'.$otherAdmin->id);
         $indexResponse->assertDontSee('delete-admin-'.$admin->id);
         $indexResponse->assertDontSee('suspend-admin-'.$admin->id);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('admin.admins.destroy', $otherAdmin))
             ->assertRedirect(route('admin.admins.index'))
             ->assertSessionHas('status');
@@ -200,7 +200,7 @@ class AdminUsersAndAccountTest extends TestCase
         ]);
 
         // View own account page
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.account.show'))
             ->assertOk()
             ->assertViewIs('admin.account.show')
@@ -208,7 +208,7 @@ class AdminUsersAndAccountTest extends TestCase
             ->assertSee('admin_initial');
 
         // Update name, username, email
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.account.update'), [
                 'name' => 'Admin Renommé',
                 'username' => 'admin_renomme',
@@ -223,7 +223,7 @@ class AdminUsersAndAccountTest extends TestCase
         $this->assertSame('renomme@bibliohub.fr', $admin->email);
 
         // Wrong current_password rejected
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.account.password'), [
                 'current_password' => 'WrongPassword!',
                 'password' => 'NewSecurePass456!',
@@ -235,7 +235,7 @@ class AdminUsersAndAccountTest extends TestCase
         $this->assertTrue(Hash::check('CurrentPass123!', $admin->password));
 
         // Valid current_password updates password
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.account.password'), [
                 'current_password' => 'CurrentPass123!',
                 'password' => 'NewSecurePass456!',
@@ -258,7 +258,7 @@ class AdminUsersAndAccountTest extends TestCase
         ]);
 
         // Invalid current_password returns French message
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.account.password'), [
                 'current_password' => 'WrongPassword!',
                 'password' => 'NewSecurePass456!',
@@ -269,7 +269,7 @@ class AdminUsersAndAccountTest extends TestCase
             ]);
 
         // Mismatched password confirmation returns French message
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.account.password'), [
                 'current_password' => 'CurrentPass123!',
                 'password' => 'NewSecurePass456!',
@@ -280,7 +280,7 @@ class AdminUsersAndAccountTest extends TestCase
             ]);
 
         // Short password returns French message
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.account.password'), [
                 'current_password' => 'CurrentPass123!',
                 'password' => 'short',
@@ -313,7 +313,7 @@ class AdminUsersAndAccountTest extends TestCase
         ]);
 
         // Non-string password payload on admin password route
-        $adminPasswordResponse = $this->actingAs($admin)
+        $adminPasswordResponse = $this->actingAs($admin, 'admin')
             ->put(route('admin.account.password'), [
                 'current_password' => 'CurrentPass123!',
                 'password' => ['invalid'],
@@ -346,7 +346,7 @@ class AdminUsersAndAccountTest extends TestCase
         );
 
         // Crafted non-string payload on an endpoint relying on Laravel's default validation messages
-        $accountResponse = $this->actingAs($admin)
+        $accountResponse = $this->actingAs($admin, 'admin')
             ->put(route('admin.account.update'), [
                 'name' => ['invalid'],
                 'username' => $admin->username,
@@ -381,7 +381,7 @@ class AdminUsersAndAccountTest extends TestCase
         ]);
 
         // Clearing own email via /admin/account clears email_verified_at and publish eligibility
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.account.update'), [
                 'name' => $admin->name,
                 'username' => $admin->username,
@@ -396,7 +396,7 @@ class AdminUsersAndAccountTest extends TestCase
         $this->assertFalse($admin->canPublishDocuments());
 
         // Clearing another admin's email via /admin/admins/{admin} clears email_verified_at
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.admins.update', $otherAdmin), [
                 'name' => $otherAdmin->name,
                 'username' => $otherAdmin->username,
@@ -411,7 +411,7 @@ class AdminUsersAndAccountTest extends TestCase
         $this->assertFalse($otherAdmin->canPublishDocuments());
 
         // Creating an admin with blank email stores null email and null email_verified_at
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.admins.store'), [
                 'name' => 'Admin Sans Email',
                 'username' => 'admin_sans_email',
