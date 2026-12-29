@@ -45,7 +45,7 @@ class AdminDashboardAndClientsTest extends TestCase
         Review::factory()->for($approvedDoc2)->for($activeClients[2])->create(['rating' => 3]);
         Review::factory()->for($approvedDoc3)->for($activeClients[0])->create(['rating' => 5]);
 
-        $response = $this->actingAs($admin)->get(route('admin.dashboard'));
+        $response = $this->actingAs($admin, 'admin')->get(route('admin.dashboard'));
 
         $response->assertOk();
         $response->assertViewIs('admin.dashboard');
@@ -105,7 +105,7 @@ class AdminDashboardAndClientsTest extends TestCase
         Review::factory()->for($doc1)->for($alice)->create();
 
         // All clients (excluding admins)
-        $response = $this->actingAs($admin)->get(route('admin.clients.index'));
+        $response = $this->actingAs($admin, 'admin')->get(route('admin.clients.index'));
         $response->assertOk();
         $response->assertViewIs('admin.clients.index');
         $response->assertSee('Alice Moreau');
@@ -121,14 +121,14 @@ class AdminDashboardAndClientsTest extends TestCase
         $this->assertSame(1, $aliceModel->reviews_count);
 
         // Search by email/username/name
-        $searchResponse = $this->actingAs($admin)->get(route('admin.clients.index', ['q' => 'bob@example.com']));
+        $searchResponse = $this->actingAs($admin, 'admin')->get(route('admin.clients.index', ['q' => 'bob@example.com']));
         $searchResponse->assertOk();
         $searchResponse->assertSee('Bob Martin');
         $searchResponse->assertDontSee('Alice Moreau');
         $searchResponse->assertDontSee('Carole Petit');
 
         // Filter by status
-        $archivedResponse = $this->actingAs($admin)->get(route('admin.clients.index', ['status' => 'archived']));
+        $archivedResponse = $this->actingAs($admin, 'admin')->get(route('admin.clients.index', ['status' => 'archived']));
         $archivedResponse->assertOk();
         $archivedResponse->assertSee('Carole Petit');
         $archivedResponse->assertDontSee('Alice Moreau');
@@ -144,7 +144,7 @@ class AdminDashboardAndClientsTest extends TestCase
         ]);
 
         // Missing reason fails validation
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.clients.suspend', $client), ['reason' => ''])
             ->assertSessionHasErrors('reason');
 
@@ -152,7 +152,7 @@ class AdminDashboardAndClientsTest extends TestCase
         $this->assertSame(UserStatus::Active, $client->status);
 
         // Valid reason suspends client and sends notification
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.clients.suspend', $client), [
                 'reason' => 'Publication répétée de contenus non conformes.',
             ])
@@ -171,7 +171,7 @@ class AdminDashboardAndClientsTest extends TestCase
         $this->assertSame('Publication répétée de contenus non conformes.', $notification->data['reason']);
 
         // Suspended client cannot log in
-        $this->post(route('logout'));
+        $this->post(route('admin.logout'));
         $this->post(route('login.store'), [
             'username' => 'client_suspendable',
             'password' => 'SecretPass123!',
@@ -188,7 +188,7 @@ class AdminDashboardAndClientsTest extends TestCase
             'archived_at' => now()->subDay(),
         ]);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.clients.reactivate', $client))
             ->assertRedirect(route('admin.clients.index'))
             ->assertSessionHas('status');
@@ -210,11 +210,11 @@ class AdminDashboardAndClientsTest extends TestCase
         $admin = User::factory()->admin()->create();
         $client = User::factory()->create();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.clients.archive', $client), ['reason' => ''])
             ->assertSessionHasErrors('reason');
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.clients.archive', $client), [
                 'reason' => 'Clôture demandée par le lecteur.',
             ])
@@ -259,7 +259,7 @@ class AdminDashboardAndClientsTest extends TestCase
             'cover_path' => null,
         ]);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('admin.clients.destroy', $clientToDelete))
             ->assertRedirect(route('admin.clients.index'))
             ->assertSessionHas('status');

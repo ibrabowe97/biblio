@@ -2,8 +2,8 @@
 
 namespace Tests\Regression;
 
+use App\Enums\UserRole;
 use App\Enums\UserStatus;
-use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\Document;
 use App\Models\Domain;
 use App\Models\License;
@@ -18,7 +18,7 @@ class AdminSecurityRegressionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_is_redirected_to_login_or_receives_401_json_on_all_admin_routes(): void
+    public function test_guest_is_redirected_to_admin_portal_or_receives_401_json_on_all_admin_routes(): void
     {
         $document = Document::factory()->pending()->create();
         $admin = User::factory()->admin()->create();
@@ -79,12 +79,12 @@ class AdminSecurityRegressionTest extends TestCase
         ];
 
         foreach ($endpoints as [$method, $url]) {
-            $this->call($method, $url)->assertRedirect(route('login'));
+            $this->call($method, $url)->assertRedirect(route('admin.login'));
             $this->json($method, $url)->assertUnauthorized();
         }
     }
 
-    public function test_authenticated_client_receives_403_on_every_admin_route(): void
+    public function test_reader_authenticated_on_web_guard_is_redirected_to_admin_portal_on_every_admin_route(): void
     {
         $client = User::factory()->create();
         $otherClient = User::factory()->create();
@@ -146,48 +146,84 @@ class AdminSecurityRegressionTest extends TestCase
         ];
 
         foreach ($endpoints as [$method, $url, $payload]) {
-            $this->actingAs($client)
+            // Un lecteur authentifié sur le garde "web" reste un invité
+            // sur le garde "admin" : il est renvoyé vers le Portail.
+            $this->actingAs($client, 'web')
                 ->call($method, $url, $payload)
+                ->assertRedirect(route('admin.login'));
+
+            // Un compte non-Administrateur forcé sur le garde "admin"
+            // voit sa session révoquée : redirection Portail / 403 JSON.
+            $this->actingAs($client, 'admin')
+                ->call($method, $url, $payload)
+                ->assertRedirect(route('admin.login'));
+            $this->assertGuest('admin');
+
+            $this->actingAs($client, 'admin')
+                ->json($method, $url, $payload)
                 ->assertForbidden();
+            $this->assertGuest('admin');
         }
     }
 
-    public function test_suspended_and_archived_admins_are_blocked_from_admin_routes(): void
+    public function test_suspended_and_archived_admins_are_revoked_from_admin_routes(): void
     {
         $document = Document::factory()->pending()->create();
         $suspendedAdmin = User::factory()->admin()->suspended('Audit sécurité')->create();
         $archivedAdmin = User::factory()->admin()->archived('Départ de l’équipe')->create();
 
         foreach ([$suspendedAdmin, $archivedAdmin] as $inactiveAdmin) {
-            $this->actingAs($inactiveAdmin)
+            $this->actingAs($inactiveAdmin, 'admin')
                 ->get(route('admin.documents.index'))
-                ->assertRedirect(route('login'));
-            $this->assertGuest();
+                ->assertRedirect(route('admin.login'));
+            $this->assertGuest('admin');
 
-            $this->actingAs($inactiveAdmin)
+            $this->actingAs($inactiveAdmin, 'admin')
                 ->post(route('admin.documents.approve', $document))
-                ->assertRedirect(route('login'));
-            $this->assertGuest();
+                ->assertRedirect(route('admin.login'));
+            $this->assertGuest('admin');
 
-            $this->actingAs($inactiveAdmin)
+            $this->actingAs($inactiveAdmin, 'admin')
                 ->getJson(route('admin.notifications.index'))
                 ->assertForbidden();
-            $this->assertGuest();
+            $this->assertGuest('admin');
         }
     }
 
-    public function test_ensure_user_is_admin_middleware_rejects_inactive_admins_with_403_directly(): void
+    public function test_admin_losing_role_or_being_suspended_is_revoked_on_next_back_office_request(): void
     {
-        $suspendedAdmin = User::factory()->admin()->suspended('Audit sécurité')->create();
-        $archivedAdmin = User::factory()->admin()->archived('Départ de l’équipe')->create();
+        $document = Document::factory()->pending()->create();
+        $demotedAdmin = User::factory()->admin()->create();
+        $suspendedAdmin = User::factory()->admin()->create();
 
-        $this->withoutMiddleware(EnsureUserIsActive::class);
+        // Rôle Administrateur retiré depuis la connexion
+        $this->actingAs($demotedAdmin, 'admin')
+            ->get(route('admin.documents.index'))
+            ->assertOk();
 
-        foreach ([$suspendedAdmin, $archivedAdmin] as $inactiveAdmin) {
-            $this->actingAs($inactiveAdmin)
-                ->get(route('admin.documents.index'))
-                ->assertForbidden();
-        }
+        $demotedAdmin->forceFill(['role' => UserRole::Client])->save();
+
+        $this->actingAs($demotedAdmin->fresh(), 'admin')
+            ->get(route('admin.documents.index'))
+            ->assertRedirect(route('admin.login'));
+        $this->assertGuest('admin');
+
+        // Compte suspendu depuis la connexion
+        $this->actingAs($suspendedAdmin, 'admin')
+            ->get(route('admin.documents.index'))
+            ->assertOk();
+
+        $suspendedAdmin->suspend('Audit sécurité');
+
+        $this->actingAs($suspendedAdmin->fresh(), 'admin')
+            ->post(route('admin.documents.approve', $document))
+            ->assertRedirect(route('admin.login'));
+        $this->assertGuest('admin');
+
+        // JSON : 403 explicite
+        $this->actingAs($suspendedAdmin->fresh(), 'admin')
+            ->getJson(route('admin.documents.index'))
+            ->assertForbidden();
     }
 
     public function test_forged_admin_self_delete_and_self_suspend_return_403_and_preserve_admin(): void
@@ -195,20 +231,20 @@ class AdminSecurityRegressionTest extends TestCase
         $admin = User::factory()->admin()->create();
         User::factory()->admin()->create(); // Even with a 2nd active admin, self-actions are forbidden
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('admin.admins.destroy', $admin))
             ->assertForbidden();
 
         $this->assertDatabaseHas('users', ['id' => $admin->id]);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.admins.suspend', $admin), [
                 'reason' => 'Tentative auto-suspension',
             ])
             ->assertForbidden();
 
         // Also forbidden without reason payload
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.admins.suspend', $admin), [])
             ->assertForbidden();
 
@@ -221,13 +257,13 @@ class AdminSecurityRegressionTest extends TestCase
         $lastActiveAdmin = User::factory()->admin()->create();
         $transientActor = User::factory()->admin()->make(['id' => 999999]);
 
-        $this->actingAs($transientActor)
+        $this->actingAs($transientActor, 'admin')
             ->delete(route('admin.admins.destroy', $lastActiveAdmin))
             ->assertForbidden();
 
         $this->assertDatabaseHas('users', ['id' => $lastActiveAdmin->id]);
 
-        $this->actingAs($transientActor)
+        $this->actingAs($transientActor, 'admin')
             ->post(route('admin.admins.suspend', $lastActiveAdmin), [
                 'reason' => 'Tentative suppression dernier admin actif',
             ])
@@ -242,15 +278,15 @@ class AdminSecurityRegressionTest extends TestCase
         $admin = User::factory()->admin()->create();
         $otherAdmin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('admin.clients.destroy', $otherAdmin))
             ->assertNotFound();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.clients.suspend', $otherAdmin), ['reason' => 'Via route clients'])
             ->assertNotFound();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.clients.archive', $otherAdmin), ['reason' => 'Via route clients'])
             ->assertNotFound();
 
@@ -270,14 +306,14 @@ class AdminSecurityRegressionTest extends TestCase
         ]);
 
         // Self-edit view hides direct password field and links to "Mon compte admin"
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.admins.edit', $admin))
             ->assertOk()
             ->assertDontSee('name="password"', false)
             ->assertSee(route('admin.account.show'), false);
 
         // Forged PUT without current_password fails validation and leaves password untouched
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->from(route('admin.admins.edit', $admin))
             ->put(route('admin.admins.update', $admin), [
                 'name' => $admin->name,
@@ -290,7 +326,7 @@ class AdminSecurityRegressionTest extends TestCase
             ->assertSessionHasErrors('current_password');
 
         // JSON request also returns 422
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->putJson(route('admin.admins.update', $admin), [
                 'name' => $admin->name,
                 'username' => $admin->username,
@@ -307,7 +343,7 @@ class AdminSecurityRegressionTest extends TestCase
         $this->assertFalse(Hash::check('NouveauPirate123!', $admin->password));
 
         // Updating another admin's password still works without current_password
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.admins.update', $otherAdmin), [
                 'name' => $otherAdmin->name,
                 'username' => $otherAdmin->username,

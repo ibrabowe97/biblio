@@ -90,7 +90,7 @@ class FrenchLocalizationTest extends TestCase
             ]);
 
         // Admin document moderation update: approve_after_save -> "approuver après enregistrement"
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.documents.update', $document), [
                 'title' => $document->title,
                 'author' => $document->author,

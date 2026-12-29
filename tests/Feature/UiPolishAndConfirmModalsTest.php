@@ -51,7 +51,7 @@ class UiPolishAndConfirmModalsTest extends TestCase
         $this->assertStringNotContainsString('return confirm(', $showHtml);
 
         // Back-office admin layout logout -> uses confirm modal
-        $adminHtml = $this->actingAs($admin)
+        $adminHtml = $this->actingAs($admin, 'admin')
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->getContent();
@@ -192,7 +192,7 @@ class UiPolishAndConfirmModalsTest extends TestCase
         $admin = User::factory()->admin()->create();
         $pendingDoc = Document::factory()->pending()->create(['title' => 'Document à Modérer']);
 
-        $showHtml = $this->actingAs($admin)
+        $showHtml = $this->actingAs($admin, 'admin')
             ->get(route('admin.documents.show', $pendingDoc))
             ->assertOk()
             ->getContent();
@@ -200,7 +200,7 @@ class UiPolishAndConfirmModalsTest extends TestCase
         $this->assertStringContainsString('data-confirm-modal="modal-approve-document"', $showHtml);
         $this->assertStringContainsString('action="'.route('admin.documents.approve', $pendingDoc).'"', $showHtml);
 
-        $editHtml = $this->actingAs($admin)
+        $editHtml = $this->actingAs($admin, 'admin')
             ->get(route('admin.documents.edit', $pendingDoc))
             ->assertOk()
             ->getContent();

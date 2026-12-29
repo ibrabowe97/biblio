@@ -21,6 +21,22 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
         ]);
+
+        // Invités sur une route du Back-Office → Portail d'administration ;
+        // invités sur les routes publiques → connexion lecteur.
+        $middleware->redirectGuestsTo(
+            fn (Request $request) => $request->routeIs('admin.*')
+                ? route('admin.login')
+                : route('login'),
+        );
+
+        // Utilisateur déjà authentifié sur le garde "admin" qui visite le
+        // Portail → tableau de bord du Back-Office.
+        $middleware->redirectUsersTo(
+            fn (Request $request) => $request->routeIs('admin.login*')
+                ? route('admin.dashboard')
+                : '/',
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

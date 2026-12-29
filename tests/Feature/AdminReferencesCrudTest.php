@@ -20,13 +20,13 @@ class AdminReferencesCrudTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         // Create view
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.domains.create'))
             ->assertOk()
             ->assertViewIs('admin.domains.create');
 
         // Store with blank slug -> auto-generated slug
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.domains.store'), [
                 'name' => 'Intelligence Artificielle',
                 'slug' => '',
@@ -42,7 +42,7 @@ class AdminReferencesCrudTest extends TestCase
 
         // Index displays domain with documents_count
         $doc = Document::factory()->for($domain)->create();
-        $indexResponse = $this->actingAs($admin)->get(route('admin.domains.index'));
+        $indexResponse = $this->actingAs($admin, 'admin')->get(route('admin.domains.index'));
         $indexResponse->assertOk();
         $indexResponse->assertViewIs('admin.domains.index');
         $indexResponse->assertSee('Intelligence Artificielle');
@@ -50,12 +50,12 @@ class AdminReferencesCrudTest extends TestCase
         $this->assertSame(1, $listedDomain->documents_count);
 
         // Edit & Update
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.domains.edit', $domain))
             ->assertOk()
             ->assertViewIs('admin.domains.edit');
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.domains.update', $domain), [
                 'name' => 'IA & Systèmes Experts',
                 'slug' => 'ia-systemes-experts',
@@ -70,7 +70,7 @@ class AdminReferencesCrudTest extends TestCase
         $this->assertFalse($domain->is_active);
 
         // Deletion guard: linked to 1 document -> refused with clear French error flash, NOT deleted
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('admin.domains.destroy', $domain))
             ->assertRedirect(route('admin.domains.index'))
             ->assertSessionHas('error', 'Impossible de supprimer cette entrée car elle est utilisée par 1 document(s). Désactivez-la plutôt.');
@@ -80,7 +80,7 @@ class AdminReferencesCrudTest extends TestCase
         // Unlink (delete document), then domain deletion succeeds
         $doc->delete();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('admin.domains.destroy', $domain))
             ->assertRedirect(route('admin.domains.index'))
             ->assertSessionHas('status');
@@ -92,13 +92,13 @@ class AdminReferencesCrudTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.publishers.create'))
             ->assertOk()
             ->assertViewIs('admin.publishers.create');
 
         // Store with blank slug -> auto-generated slug
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.publishers.store'), [
                 'name' => 'Presses Universitaires de Lyon',
                 'slug' => '',
@@ -116,7 +116,7 @@ class AdminReferencesCrudTest extends TestCase
         $doc = Document::factory()->for($publisher)->create();
 
         // Index with documents_count
-        $indexResponse = $this->actingAs($admin)->get(route('admin.publishers.index'));
+        $indexResponse = $this->actingAs($admin, 'admin')->get(route('admin.publishers.index'));
         $indexResponse->assertOk();
         $indexResponse->assertViewIs('admin.publishers.index');
         $indexResponse->assertSee('Presses Universitaires de Lyon');
@@ -124,12 +124,12 @@ class AdminReferencesCrudTest extends TestCase
         $this->assertSame(1, $listed->documents_count);
 
         // Edit & Update
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.publishers.edit', $publisher))
             ->assertOk()
             ->assertViewIs('admin.publishers.edit');
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.publishers.update', $publisher), [
                 'name' => 'Éditions de Lyon',
                 'slug' => 'editions-de-lyon',
@@ -146,7 +146,7 @@ class AdminReferencesCrudTest extends TestCase
         $this->assertFalse($publisher->is_active);
 
         // Deletion guard when linked
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('admin.publishers.destroy', $publisher))
             ->assertRedirect(route('admin.publishers.index'))
             ->assertSessionHas('error', 'Impossible de supprimer cette entrée car elle est utilisée par 1 document(s). Désactivez-la plutôt.');
@@ -156,7 +156,7 @@ class AdminReferencesCrudTest extends TestCase
         // Unlink and delete
         $doc->delete();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('admin.publishers.destroy', $publisher))
             ->assertRedirect(route('admin.publishers.index'))
             ->assertSessionHas('status');
@@ -168,13 +168,13 @@ class AdminReferencesCrudTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.licenses.create'))
             ->assertOk()
             ->assertViewIs('admin.licenses.create');
 
         // Store normalizes code to uppercase
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.licenses.store'), [
                 'name' => 'Creative Commons BY-NC 4.0',
                 'code' => 'cc-by-nc-4.0',
@@ -194,7 +194,7 @@ class AdminReferencesCrudTest extends TestCase
         $doc = Document::factory()->for($license)->create();
 
         // Index with documents_count
-        $indexResponse = $this->actingAs($admin)->get(route('admin.licenses.index'));
+        $indexResponse = $this->actingAs($admin, 'admin')->get(route('admin.licenses.index'));
         $indexResponse->assertOk();
         $indexResponse->assertViewIs('admin.licenses.index');
         $indexResponse->assertSee('CC-BY-NC-4.0');
@@ -202,12 +202,12 @@ class AdminReferencesCrudTest extends TestCase
         $this->assertSame(1, $listed->documents_count);
 
         // Edit & Update
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.licenses.edit', $license))
             ->assertOk()
             ->assertViewIs('admin.licenses.edit');
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.licenses.update', $license), [
                 'name' => 'CC BY-NC-SA 4.0',
                 'code' => 'cc-by-nc-sa-4.0',
@@ -224,7 +224,7 @@ class AdminReferencesCrudTest extends TestCase
         $this->assertFalse($license->is_active);
 
         // Deletion guard when linked
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('admin.licenses.destroy', $license))
             ->assertRedirect(route('admin.licenses.index'))
             ->assertSessionHas('error', 'Impossible de supprimer cette entrée car elle est utilisée par 1 document(s). Désactivez-la plutôt.');
@@ -234,7 +234,7 @@ class AdminReferencesCrudTest extends TestCase
         // Unlink and delete
         $doc->delete();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('admin.licenses.destroy', $license))
             ->assertRedirect(route('admin.licenses.index'))
             ->assertSessionHas('status');
@@ -247,7 +247,7 @@ class AdminReferencesCrudTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         // 1. Domain: omitted is_active defaults to true on store, false on update; own name/slug ignored on update; duplicates rejected in French
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.domains.store'), [
                 'name' => 'Physique Quantique',
                 'slug' => '',
@@ -260,7 +260,7 @@ class AdminReferencesCrudTest extends TestCase
         $domainB = Domain::factory()->create(['name' => 'Biologie', 'slug' => 'biologie']);
 
         // Updating domainA keeping its own name/slug with omitted is_active succeeds and sets is_active = false
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.domains.update', $domainA), [
                 'name' => 'Physique Quantique',
                 'slug' => 'physique-quantique',
@@ -270,7 +270,7 @@ class AdminReferencesCrudTest extends TestCase
         $this->assertFalse($domainA->refresh()->is_active);
 
         // Colliding with domainB fails with French messages
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.domains.update', $domainA), [
                 'name' => 'Biologie',
                 'slug' => 'biologie',
@@ -281,7 +281,7 @@ class AdminReferencesCrudTest extends TestCase
             ]);
 
         // Crafted non-string payload returns French validation error cleanly (no 500)
-        $nonStringDomain = $this->actingAs($admin)
+        $nonStringDomain = $this->actingAs($admin, 'admin')
             ->post(route('admin.domains.store'), [
                 'name' => ['invalid'],
                 'slug' => 'valid-slug',
@@ -290,7 +290,7 @@ class AdminReferencesCrudTest extends TestCase
         $this->assertStringContainsString('chaîne de caractères', (string) session('errors')->first('name'));
 
         // 2. Publisher: omitted is_active defaults to true on store, false on update; self-ignore & duplicate French errors
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.publishers.store'), [
                 'name' => 'Éditions Horizon',
                 'slug' => '',
@@ -303,7 +303,7 @@ class AdminReferencesCrudTest extends TestCase
 
         $publisherB = Publisher::factory()->create(['name' => 'Presses Nord', 'slug' => 'presses-nord']);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.publishers.update', $publisherA), [
                 'name' => 'Éditions Horizon',
                 'slug' => 'editions-horizon',
@@ -313,7 +313,7 @@ class AdminReferencesCrudTest extends TestCase
 
         $this->assertFalse($publisherA->refresh()->is_active);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.publishers.update', $publisherA), [
                 'name' => 'Presses Nord',
                 'slug' => 'presses-nord',
@@ -325,7 +325,7 @@ class AdminReferencesCrudTest extends TestCase
             ]);
 
         // 3. License: omitted is_active defaults to true on store, false on update; self-ignore & duplicate French errors
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.licenses.store'), [
                 'name' => 'Licence Ouverte 2.0',
                 'code' => 'lo-2.0',
@@ -337,7 +337,7 @@ class AdminReferencesCrudTest extends TestCase
 
         $licenseB = License::factory()->create(['name' => 'MIT Libre', 'code' => 'MIT']);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.licenses.update', $licenseA), [
                 'name' => 'Licence Ouverte 2.0',
                 'code' => 'lo-2.0',
@@ -346,7 +346,7 @@ class AdminReferencesCrudTest extends TestCase
 
         $this->assertFalse($licenseA->refresh()->is_active);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.licenses.update', $licenseA), [
                 'name' => 'MIT Libre',
                 'code' => 'mit',
@@ -357,7 +357,7 @@ class AdminReferencesCrudTest extends TestCase
             ]);
 
         // Whitespace-only url/description on license normalize to null; non-scalar payloads fail cleanly in French
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.licenses.update', $licenseA), [
                 'name' => 'Licence Ouverte 2.0',
                 'code' => 'lo-2.0',
@@ -370,7 +370,7 @@ class AdminReferencesCrudTest extends TestCase
         $this->assertNull($licenseA->url);
         $this->assertNull($licenseA->description);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.publishers.store'), [
                 'name' => 'Valide',
                 'slug' => ['invalid'],
@@ -378,7 +378,7 @@ class AdminReferencesCrudTest extends TestCase
             ])
             ->assertSessionHasErrors('slug');
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.licenses.store'), [
                 'name' => 'Valide',
                 'code' => ['invalid'],

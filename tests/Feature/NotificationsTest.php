@@ -165,7 +165,7 @@ class NotificationsTest extends TestCase
         $firstAdminNotification = $admin->notifications()->firstOrFail();
         $otherAdminNotification = $otherAdmin->notifications()->firstOrFail();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.notifications.index'))
             ->assertOk()
             ->assertSee('data-notification-bell', false)
@@ -173,17 +173,17 @@ class NotificationsTest extends TestCase
             ->assertSee('Cours d’algèbre')
             ->assertSee('Cours de physique');
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.notifications.read', $otherAdminNotification->id))
             ->assertNotFound();
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.notifications.read', $firstAdminNotification->id))
             ->assertRedirect();
 
         $this->assertSame(1, $admin->unreadNotifications()->count());
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.notifications.read-all'))
             ->assertRedirect();
 

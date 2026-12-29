@@ -235,7 +235,7 @@ class LandingPageTest extends TestCase
             ->assertDontSee('BiblioHub');
 
         // Back-office admin layout (/admin)
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.dashboard'))
             ->assertOk()
             ->assertSee('SavoirLibre Admin')

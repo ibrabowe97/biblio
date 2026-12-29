@@ -42,7 +42,7 @@ class DocumentModerationFlowTest extends TestCase
         ]);
 
         // Liste globale + filtre par statut, domaine, éditeur et recherche
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.documents.index', [
                 'status' => 'pending',
                 'domain' => $domainInfo->id,
@@ -55,7 +55,7 @@ class DocumentModerationFlowTest extends TestCase
             ->assertSee('data-smart-select', false);
 
         // Vue détail de modération avec lecteur PDF.js embarqué et URL signée
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.documents.show', $pendingDoc))
             ->assertOk()
             ->assertSee('Architecture Laravel Moderne')
@@ -80,7 +80,7 @@ class DocumentModerationFlowTest extends TestCase
             ->assertOk()
             ->assertDontSee('Cours de Statistiques Appliquées');
 
-        $response = $this->actingAs($admin)
+        $response = $this->actingAs($admin, 'admin')
             ->post(route('admin.documents.approve', $document));
 
         $response->assertRedirect(route('admin.documents.show', $document));
@@ -113,7 +113,7 @@ class DocumentModerationFlowTest extends TestCase
         ]);
 
         // Motif vide -> erreur de validation
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->from(route('admin.documents.show', $document))
             ->post(route('admin.documents.reject', $document), [
                 'moderation_note' => '   ',
@@ -125,7 +125,7 @@ class DocumentModerationFlowTest extends TestCase
         $this->assertSame(0, $author->notifications()->count());
 
         // Rejet avec motif obligatoire
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.documents.reject', $document), [
                 'moderation_note' => 'Contenu protégé par droit d’auteur sans autorisation.',
             ])
@@ -166,7 +166,7 @@ class DocumentModerationFlowTest extends TestCase
         ]);
 
         // Note vide -> erreur de validation
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->from(route('admin.documents.show', $document))
             ->post(route('admin.documents.request-changes', $document), [
                 'moderation_note' => '',
@@ -177,7 +177,7 @@ class DocumentModerationFlowTest extends TestCase
         $this->assertSame(DocumentStatus::Pending, $document->fresh()->status);
 
         // Demande de modifications valide -> statut changes_requested + notification auteur
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->post(route('admin.documents.request-changes', $document), [
                 'moderation_note' => 'Merci de détailler le sommaire dans la description.',
             ])
@@ -254,7 +254,7 @@ class DocumentModerationFlowTest extends TestCase
         $this->assertSame(1, $admin->unreadNotifications()->count());
 
         // 2. L'admin demande des changements -> auteur notifié
-        $this->actingAs($admin)->post(route('admin.documents.request-changes', $document), [
+        $this->actingAs($admin, 'admin')->post(route('admin.documents.request-changes', $document), [
             'moderation_note' => 'Corriger le titre et préciser le niveau universitaire.',
         ])->assertRedirect(route('admin.documents.show', $document));
 
@@ -276,7 +276,7 @@ class DocumentModerationFlowTest extends TestCase
         $this->assertSame(2, $admin->unreadNotifications()->count());
 
         // 4. L'admin accède au formulaire d'édition back-office
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.documents.edit', $document))
             ->assertOk()
             ->assertSee('Analyse Réelle L1')
@@ -284,7 +284,7 @@ class DocumentModerationFlowTest extends TestCase
             ->assertSee('data-smart-select', false);
 
         // 5. Validation ActiveReferenceExists sur un domaine inactif
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->from(route('admin.documents.edit', $document))
             ->put(route('admin.documents.update', $document), [
                 'title' => 'Analyse Réelle L1',
@@ -299,7 +299,7 @@ class DocumentModerationFlowTest extends TestCase
             ->assertSessionHasErrors('domain_id');
 
         // 6. Enregistrer sans approuver -> métadonnées mises à jour, reste en attente, pas de nouvelle notif auteur
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.documents.update', $document), [
                 'title' => 'Analyse Réelle — Licence 1',
                 'author' => 'Pr. Moussa Traoré',
@@ -320,7 +320,7 @@ class DocumentModerationFlowTest extends TestCase
         // 7. Modifier + couverture + "Enregistrer et approuver" (approve_after_save=1)
         $cover = UploadedFile::fake()->image('couverture.jpg', 400, 600);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.documents.update', $document), [
                 'title' => 'Analyse Réelle — Licence 1 (Édition officielle)',
                 'author' => 'Pr. Moussa Traoré',
@@ -371,7 +371,7 @@ class DocumentModerationFlowTest extends TestCase
             'cover_path' => $coverPath,
         ]);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->delete(route('admin.documents.destroy', $document))
             ->assertRedirect(route('admin.documents.index'));
 
@@ -410,7 +410,7 @@ class DocumentModerationFlowTest extends TestCase
         $linkedLicense->update(['is_active' => false]);
 
         // Admin edit form shows deactivated linked references pre-selected
-        $editHtml = $this->actingAs($admin)
+        $editHtml = $this->actingAs($admin, 'admin')
             ->get(route('admin.documents.edit', $document))
             ->assertOk()
             ->getContent();
@@ -421,7 +421,7 @@ class DocumentModerationFlowTest extends TestCase
         $this->assertStringNotContainsString('Autre Domaine Inactif', $editHtml);
 
         // Switching to a DIFFERENT inactive domain is still rejected
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->from(route('admin.documents.edit', $document))
             ->put(route('admin.documents.update', $document), [
                 'title' => 'Document Ancien Référentiel',
@@ -436,7 +436,7 @@ class DocumentModerationFlowTest extends TestCase
             ->assertSessionHasErrors('domain_id');
 
         // Keeping the currently linked deactivated references passes validation and approves
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.documents.update', $document), [
                 'title' => 'Document Ancien Référentiel Validé',
                 'author' => 'Auteur Test',
@@ -472,7 +472,7 @@ class DocumentModerationFlowTest extends TestCase
             'license_id' => $license->id,
         ]);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->put(route('admin.documents.update', $document), [
                 'title' => 'Document Déjà Publié — Corrigé',
                 'author' => $document->author,

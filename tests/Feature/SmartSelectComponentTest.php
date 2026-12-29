@@ -135,27 +135,27 @@ class SmartSelectComponentTest extends TestCase
         $publisher = Publisher::factory()->create();
 
         // Admin documents index status filter uses smart-select
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.documents.index', ['status' => 'pending']))
             ->assertOk()
             ->assertSee('id="admin-filter-status"', false)
             ->assertSee('data-smart-select="native"', false);
 
         // Admin clients index status filter uses smart-select
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.clients.index', ['status' => 'active']))
             ->assertOk()
             ->assertSee('id="clients-filter-status"', false)
             ->assertSee('data-smart-select="native"', false);
 
         // Admin publishers create & edit type selects use smart-select
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.publishers.create'))
             ->assertOk()
             ->assertSee('name="type"', false)
             ->assertSee('data-smart-select="native"', false);
 
-        $this->actingAs($admin)
+        $this->actingAs($admin, 'admin')
             ->get(route('admin.publishers.edit', $publisher))
             ->assertOk()
             ->assertSee('name="type"', false)
