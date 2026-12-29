@@ -15,7 +15,9 @@ Application web de bibliothèque numérique collaborative développée avec **La
   - Inscription libre par `username` + mot de passe (e-mail facultatif pour la lecture).
   - Pour déposer un PDF : compte **actif**, **e-mail vérifié**, **CGU acceptées** (`User::CURRENT_TERMS_VERSION`) et **attestation de licence libre** obligatoire.
   - Validation binaire stricte du fichier PDF (`%PDF-`, MIME réel) et stockage **strictement privé** dans `storage/app/private/pdfs` (jamais accessible via `public/storage`), servi uniquement via URL temporaire signée (`documents.pdf`) et autorisé par `DocumentPolicy::streamPdf`.
-- **Back-office d'administration (`layouts.admin`, `/admin`)** :
+- **Portail d'administration & Back-office (`layouts.admin`)** :
+  - **Portail d'administration** sur `/admin/connexion` : point d'entrée restreint, authentification sur un **garde de session `admin` isolé** (distinct du garde `web` lecteur), erreur générique anti-énumération et `noindex, nofollow`.
+  - **Routing configurable** : mode `prefix` (défaut `/admin`) ou `subdomain` via `ADMIN_ROUTING_MODE` / `ADMIN_DOMAIN` dans `.env`.
   - Tableau de bord KPI et file de modération en 4 statuts (`pending`, `approved`, `changes_requested`, `rejected`) avec aperçu PDF.js intégré et 4 actions : **Approuver**, **Rejeter** (motif obligatoire), **Demander des changements** (motif obligatoire) et **Modifier puis valider**.
   - Gestion des **comptes clients** (suspension/réactivation/archivage avec motif), des **administrateurs** (protection du dernier administrateur actif), et CRUD des référentiels **Domaines**, **Maisons d'édition** et **Licences libres**.
   - Confirmation systématique de toute action sensible ou destructive (déconnexion, suppression, modération, suspension) via le composant accessible `<x-confirm-modal>`.
@@ -31,8 +33,8 @@ Après exécution des seeders (`php artisan migrate --seed`), le mot de passe co
 
 | Nom d'utilisateur | Rôle | Statut & usage de test |
 | :--- | :--- | :--- |
-| `admin` | Administrateur | Actif, e-mail vérifié — accès complet au back-office `/admin` |
-| `admin2` | Administrateur | Actif, e-mail vérifié — second modérateur (test de gestion des admins) |
+| `admin` | Administrateur | Actif, e-mail vérifié — accès complet au back-office via le **Portail** `/admin/connexion` |
+| `admin2` | Administrateur | Actif, e-mail vérifié — second modérateur (test de gestion des admins), portail `/admin/connexion` |
 | `lecteur_demo` | Client | Actif, e-mail vérifié, CGU acceptées — peut publier immédiatement, dispose de favoris, liste de lecture, historique, avis et notifications |
 | `nouveau_lecteur` | Client | Actif, sans e-mail vérifié ni CGU acceptées — permet de tester immédiatement le portail de blocage avant dépôt PDF |
 | `lecteur_suspendu` | Client | Suspendu avec motif explicite — permet de tester le blocage de connexion et la réactivation depuis `/admin/clients` |
