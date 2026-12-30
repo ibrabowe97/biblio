@@ -2,15 +2,18 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\AuditAction;
 use App\Models\User;
+use App\Support\AuditLogger;
 use App\Support\IsolatedGuardSession;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserIsAdmin
 {
+    public function __construct(private AuditLogger $auditLogger) {}
+
     /**
      * @param  Closure(Request): Response  $next
      */
@@ -32,6 +35,17 @@ class EnsureUserIsAdmin
         // si le rôle Administrateur a été retiré depuis la connexion.
         if (! $user->isAdmin() || ! $user->isActive()) {
             IsolatedGuardSession::logout($request, 'admin');
+
+            $this->auditLogger->record(
+                AuditAction::AdminSessionRevoked,
+                $request,
+                actor: $user,
+                subject: $user,
+                details: [
+                    'role' => $user->role->value,
+                    'status' => $user->status->value,
+                ],
+            );
 
             if ($request->expectsJson()) {
                 return response()->json([
