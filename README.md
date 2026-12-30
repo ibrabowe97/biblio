@@ -21,6 +21,7 @@ Application web de bibliothèque numérique collaborative développée avec **La
   - Tableau de bord KPI et file de modération en 4 statuts (`pending`, `approved`, `changes_requested`, `rejected`) avec aperçu PDF.js intégré et 4 actions : **Approuver**, **Rejeter** (motif obligatoire), **Demander des changements** (motif obligatoire) et **Modifier puis valider**.
   - Gestion des **comptes clients** (suspension/réactivation/archivage avec motif), des **administrateurs** (protection du dernier administrateur actif), et CRUD des référentiels **Domaines**, **Maisons d'édition** et **Licences libres**.
   - Confirmation systématique de toute action sensible ou destructive (déconnexion, suppression, modération, suspension) via le composant accessible `<x-confirm-modal>`.
+  - **Journal d'audit** (`audit_logs`) : chaque événement du Portail d'administration — connexion réussie (avec choix « Maintenir la session »), échec de connexion (username tenté, jamais le mot de passe), déconnexion et révocation de session (rôle/statut courants) — écrit une entrée **immuable** (append-only) avec acteur, action, cible, adresse IP, user-agent, détails JSON et date de création.
 - **Contraintes hébergement mutualisé respectées** :
   - `SESSION_DRIVER=database`, `CACHE_STORE=database`, `QUEUE_CONNECTION=sync`
   - Notifications stockées en base de données (`database`), zéro dépendance à Redis, Meilisearch ou workers persistants.
